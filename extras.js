@@ -1384,7 +1384,7 @@ CMDS.boot='boot — показать заставку загрузки';
 
 
 /* ================= эффект стекла: мягкое / матовое / жидкое ================= */
-const GLASS={relief:{l:'Рельеф',d:'Точечный ландшафт, тёмные панели'},tags:{l:'Бирки',d:'Цветные пластины, крупный шрифт'},concrete:{l:'Бетон',d:'Этикетки с номерами на бетоне'},simple:{l:'Простое',d:'Обычная доска с матовым стеклом'},street:{l:'Стрит',d:'Неон, граффити, картинки светятся по краям'},soft:{l:'Мягкое',d:'Лёгкое, быстрое, по умолчанию'},frost:{l:'Матовое',d:'Чёткие фигуры, сильное размытие и зерно'},liquid:{l:'Жидкое',d:'Толстое стекло, блики и преломление'}};
+const GLASS={concrete:{l:'Бетон',d:'Этикетки на тёмном бетоне, тихий рельеф'},simple:{l:'Простое',d:'Обычная доска с матовым стеклом'},street:{l:'Стрит',d:'Неон, граффити, картинки светятся по краям'},soft:{l:'Мягкое',d:'Лёгкое, быстрое, по умолчанию'},frost:{l:'Матовое',d:'Чёткие фигуры, сильное размытие и зерно'},liquid:{l:'Жидкое',d:'Толстое стекло, блики и преломление'}};
 document.body.insertAdjacentHTML('beforeend','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="lqRefract" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.006 0.01" numOctaves="2" seed="7" result="t"/><feGaussianBlur in="t" stdDeviation="3" result="tb"/><feDisplacementMap in="SourceGraphic" in2="tb" scale="34" xChannelSelector="R" yChannelSelector="G"/></filter></svg>');
 function setGlass(k,quiet){if(!GLASS[k])k='soft';localStorage.glass=k;document.documentElement.dataset.glass=k;
   document.querySelectorAll('.gsel button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));if(!quiet)toast('Стекло: '+GLASS[k].l)}
@@ -1528,36 +1528,51 @@ stTagText();setTimeout(stSched,300);
 /* ================= простое матовое — по умолчанию ================= */
 if(localStorage.glassV!=='simple1'){localStorage.glassV='simple1';setGlass('simple',true)}
 
-/* ================= v24: РЕЛЬЕФ / БИРКИ / БЕТОН ================= */
-(()=>{const sel=$('.gsel');if(!sel)return;for(const k of['concrete','tags','relief']){if(sel.querySelector(`[data-k=${k}]`))continue;const g=GLASS[k];
-  const b=h('button',{type:'button',onclick:()=>setGlass(k)},h('div',{className:'pv'}),h('b',{},g.l),h('small',{},g.d));b.dataset.k=k;sel.prepend(b)}
-  sel.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.k===document.documentElement.dataset.glass))})();
+/* ================= v25: БЕТОН — этикетки на тёмном бетоне, тихий точечный рельеф ================= */
 const skHash=s=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h>>>0};
-/* номер бирки и цвет пластины — стабильно от id карточки */
+/* номер этикетки и цвет — стабильно от id карточки */
 function skTag(el){const id=el.dataset?.id;if(!id||el.dataset.n)return;const x=skHash(id);el.dataset.n=String(x%1000).padStart(3,'0');el.dataset.v=String((x>>>10)%4)}
 new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.nodeType===1&&n.classList.contains('card'))skTag(n)}).observe($('#cards'),{childList:true});
 document.querySelectorAll('#cards>.card').forEach(skTag);
-/* статичные фоны: точечный рельеф и бетон */
 const skH=(x,y)=>{let h=Math.imul(x,374761393)+Math.imul(y,668265263)|0;h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296};
-const skV=(x,y)=>{const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi,u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf),a=skH(xi,yi),b=skH(xi+1,yi),c=skH(xi,yi+1),d=skH(xi+1,yi+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v};
-const skF=(x,y,o=5)=>{let s=0,a=.5;for(let i=0;i<o;i++){s+=a*skV(x,y);x=x*2.03+17;y=y*2.03+9;a*=.5}return s};
+const skF=(x,y,o=5)=>{let s=0,a=.5;for(let i=0;i<o;i++){const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi,u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf),A=skH(xi,yi),B=skH(xi+1,yi),C=skH(xi,yi+1),D=skH(xi+1,yi+1);
+  s+=a*(A+(B-A)*u+(C-A)*v+(A-B-C+D)*u*v);x=x*2.03+17;y=y*2.03+9;a*=.5}return s};
 const skS=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
-const skCv=h('canvas',{id:'skinBg'});$('#lqBg')?.prepend(skCv);let skKey='';
-function skRelief(){const W=innerWidth,H=innerHeight,k=W+'x'+H;if(skKey===k)return;skKey=k;const d=Math.min(2,devicePixelRatio||1);skCv.width=W*d;skCv.height=H*d;
-  const x=skCv.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,W,H);const sc=1/Math.max(W,H)*4.2,st=W<700?6:7;
-  for(let j=st;j<H;j+=st)for(let i=st;i<W;i+=st){const h=skF(i*sc+2,j*sc+5,6),g=h*14,cont=Math.abs(g-Math.floor(g)-.5)>.43,r=.3+1.9*skS(.34,.7,h);
-    x.fillStyle=cont?`rgba(150,210,190,${(.1+.45*skS(.3,.7,h)).toFixed(3)})`:`rgba(52,${96+90*h|0},${88+60*h|0},${(.05+.5*skS(.32,.72,h)).toFixed(3)})`;x.beginPath();x.arc(i,j,r,0,7);x.fill()}
-  const v=x.createRadialGradient(W/2,H/2,Math.min(W,H)*.3,W/2,H/2,Math.max(W,H)*.75);v.addColorStop(0,'rgba(11,16,19,0)');v.addColorStop(1,'rgba(11,16,19,.5)');x.fillStyle=v;x.fillRect(0,0,W,H)}
+/* бетонная текстура — один раз */
 let skConc=0;
 function skConcrete(){if(skConc)return;skConc=1;const c=document.createElement('canvas'),S=512;c.width=c.height=S;const x=c.getContext('2d'),im=x.createImageData(S,S);
-  for(let j=0;j<S;j++)for(let i=0;i<S;i++){const t=(a,b)=>skF(a,b,5);const n=.6*t(i/S*6,j/S*6)+.4*skH(i,j)*.55+(skH(i>>1,j>>1)>.987?-.22:0)+(skH(i,j+7)>.9993?.25:0);
-    const v=24+34*n,o=(j*S+i)*4;im.data[o]=v;im.data[o+1]=v;im.data[o+2]=v*.97;im.data[o+3]=255}
+  for(let j=0;j<S;j++)for(let i=0;i<S;i++){const n=.6*skF(i/S*6,j/S*6)+.4*skH(i,j)*.55+(skH(i>>1,j>>1)>.987?-.22:0)+(skH(i,j+7)>.9993?.25:0);
+    const v=22+32*n,o=(j*S+i)*4;im.data[o]=v;im.data[o+1]=v;im.data[o+2]=v*.97;im.data[o+3]=255}
   x.putImageData(im,0,0);document.documentElement.style.setProperty('--concrete',`url(${c.toDataURL('image/png')})`)}
-function skApply(){const g=document.documentElement.dataset.glass;if(g==='relief')skRelief();else if(g==='concrete')skConcrete()}
+/* поле высот: бесшовное, считается один раз, дальше только сдвигается */
+const SKN=128;let skFA=null,skFB=null;
+function skField(seed,oct){const f=new Float32Array(SKN*SKN);for(let j=0;j<SKN;j++)for(let i=0;i<SKN;i++){let s=0,a=.5,P=4;
+  for(let o=0;o<oct;o++){const x=i/SKN*P,y=j/SKN*P,xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi,u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf),w=q=>((q%P)+P)%P,
+    A=skH(w(xi)+seed+o*97,w(yi)),B=skH(w(xi+1)+seed+o*97,w(yi)),C=skH(w(xi)+seed+o*97,w(yi+1)),D=skH(w(xi+1)+seed+o*97,w(yi+1));s+=a*(A+(B-A)*u+(C-A)*v+(A-B-C+D)*u*v);a*=.5;P*=2}
+  f[j*SKN+i]=s}return f}
+function skAt(f,x,y){x=((x%1)+1)%1*SKN;y=((y%1)+1)%1*SKN;const xi=x|0,yi=y|0,xf=x-xi,yf=y-yi,x1=(xi+1)%SKN,y1=(yi+1)%SKN;
+  const a=f[yi*SKN+xi],b=f[yi*SKN+x1],c=f[y1*SKN+xi],d=f[y1*SKN+x1];return a+(b-a)*xf+(c-a)*yf+(a-b-c+d)*xf*yf}
+const skCv=h('canvas',{id:'skinBg'});$('#lqBg')?.prepend(skCv);
+$('#lqBg')?.append(h('div',{className:'cnMeta l'},'PARTITURA — CONCRETE SYSTEM — '+new Date().getFullYear()),h('div',{className:'cnMeta r'},h('b',{},'■ '),'SECTOR 07',h('br'),'LOAD-BEARING IDEAS'));
+const SKB=10;let skW=0,skHh=0,skRaf=0,skLast=0,skT0=performance.now();const skStill=matchMedia('(prefers-reduced-motion: reduce)');
+const skOn=()=>document.documentElement.dataset.glass==='concrete';
+function skSize(){const W=innerWidth,H=innerHeight;if(W===skW&&H===skHh)return;skW=W;skHh=H;skCv.width=W;skCv.height=H}
+function skDraw(t){const x=skCv.getContext('2d'),W=skW,H=skHh,st=W<700?9:11,sc=1.15/Math.max(W,H);x.clearRect(0,0,W,H);
+  const buckets=Array.from({length:SKB},()=>[]),hot=[];
+  for(let j=st/2;j<H;j+=st)for(let i=st/2;i<W;i+=st){const u=i*sc,v=j*sc;
+    const h=.68*skAt(skFA,u+t*.0042,v+t*.0011)+.32*skAt(skFB,u*1.6-t*.0027,v*1.6+t*.0019);
+    const lv=skS(.4,.72,h),g=h*13,cont=Math.abs(g-Math.floor(g)-.5)>.44;let a=.035+.26*lv+(cont?.12*skS(.42,.62,h):0);if(a<.045)continue;
+    const s=.8+2.2*lv;if(cont&&h>.7){hot.push(i,j,s);continue}buckets[Math.min(SKB-1,a*SKB/.45|0)].push(i-s/2,j-s/2,s)}
+  for(let b=0;b<SKB;b++){const L=buckets[b];if(!L.length)continue;x.fillStyle=`rgba(214,209,198,${((b+.5)*.45/SKB).toFixed(3)})`;x.beginPath();for(let k=0;k<L.length;k+=3)x.rect(L[k],L[k+1],L[k+2],L[k+2]);x.fill()}
+  if(hot.length){x.fillStyle='rgba(226,86,29,.42)';x.beginPath();for(let k=0;k<hot.length;k+=3)x.rect(hot[k]-hot[k+2]/2,hot[k+1]-hot[k+2]/2,hot[k+2],hot[k+2]);x.fill()}}
+function skLoop(now){skRaf=0;if(!skOn()||document.hidden)return;if(now-skLast>=66){skLast=now;skDraw((now-skT0)/1000)}if(!skStill.matches)skRaf=requestAnimationFrame(skLoop)}
+function skApply(){if(!skOn()){cancelAnimationFrame(skRaf);skRaf=0;return}skConcrete();if(!skFA){skFA=skField(11,5);skFB=skField(503,4)}skSize();skLast=0;
+  if(skStill.matches)skDraw(0);else if(!skRaf)skRaf=requestAnimationFrame(skLoop)}
 {const _sg=setGlass;setGlass=function(k,q){_sg(k,q);skApply()}}
-let skRT=0;addEventListener('resize',()=>{clearTimeout(skRT);skRT=setTimeout(skApply,250)});
+let skRT=0;addEventListener('resize',()=>{clearTimeout(skRT);skRT=setTimeout(()=>{skSize();skLast=0;if(skStill.matches)skDraw(0)},200)});
+document.addEventListener('visibilitychange',skApply);
+if(['relief','tags'].includes(localStorage.glass)||localStorage.glassV!=='concrete25'){localStorage.glassV='concrete25';setGlass('concrete',true)}
 skApply();
-if(localStorage.glassV!=='skin24'){localStorage.glassV='skin24';setGlass('relief',true)}
 /* ================= запуск ================= */
 (async()=>{setTheme(localStorage.theme||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'));buildDock();setTool('select');
   for(const b of await idb.all('boards'))boards[b.id]=b;
