@@ -1142,6 +1142,11 @@ dialog .row .ibx{width:42px;height:42px;border-radius:14px}/* единый ст�
 .lq[data-glass=concrete] #cards>.card[data-done]:not(.bare)>.bd:after{bottom:6px}
 .lq[data-glass=concrete] #cards>.card.bare.t-image{outline:0!important;box-shadow:none!important}
 .lq[data-glass=concrete] #cards>.card.bare.t-image:after{content:none!important}
+/* v31: картинка без подложки — без какой-либо обводки (рамка только при выделении) */
+.lq[data-glass=concrete] #cards>.card.bare.t-image,.lq[data-glass=concrete] #cards>.card.bare.t-image:hover{border:0!important;outline:0!important;box-shadow:none!important;background:none!important}
+.lq[data-glass=concrete] #cards>.card.bare.t-image :is(.imw,.im,.bd){outline:0!important;border:0!important;box-shadow:none!important;background:none!important}
+.lq[data-glass=concrete] #cards>.card.bare.t-image .cap:not(:focus){border-color:transparent!important;background:none!important}
+.lq[data-glass=concrete] #cards>.card.bare.t-image.sel{outline:1.5px solid var(--orn)!important;outline-offset:2px}
 </style>
 </head>
 <body data-tool="select">
