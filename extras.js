@@ -1864,6 +1864,25 @@ document.addEventListener('input',e=>{if(!RT.peers.size)return;const card=e.targ
 function cmTyping(id,name){const el=elOf(id);if(!el)return;const col=`hsl(${hashHue((name||'?').toLowerCase())} 70% 55%)`;el.style.setProperty('--who',col);el.classList.add('rtyping');
   let tag=el.querySelector(':scope>.rtyp');if(!tag){tag=h('span',{className:'rtyp'});el.append(tag)}tag.textContent=(name||'Гость')+' печатает…';tag.style.background=col;
   clearTimeout(el._typT);el._typT=setTimeout(()=>{el.classList.remove('rtyping');tag.remove()},2600)}
+
+/* ================= v46: пины держатся за карточку всегда ================= */
+/* при перетаскивании, выравнивании, раскладке, изменении размера, повороте и правках друга */
+let pinIdx=new Map();
+function pinReindex(){pinIdx=new Map();const b=board();if(!b)return;for(const p of Object.values(b.items))if(p&&p.type==='pin'&&!p.del&&p.on){let a=pinIdx.get(p.on);if(!a)pinIdx.set(p.on,a=[]);a.push(p)}}
+const pinBox=(c,el)=>({w:c.w||el?.offsetWidth||200,h:c.h||el?.offsetHeight||120});
+/* точка пина в координатах карточки (с учётом поворота) */
+function pinLocal(p,c){const el=elOf(c.id),{w,h}=pinBox(c,el);const a=-(c.rot||0),cx=c.x+w/2,cy=c.y+h/2,vx=p.x-cx,vy=p.y-cy;
+  p.dx=Math.round(vx*Math.cos(a)-vy*Math.sin(a)+w/2);p.dy=Math.round(vx*Math.sin(a)+vy*Math.cos(a)+h/2)}
+function pinFollow(c,el){const ps=pinIdx.get(c.id);if(!ps)return;const{w,h}=pinBox(c,el);const a=c.rot||0,cx=c.x+w/2,cy=c.y+h/2;let moved=false;
+  for(const p of ps){if(p.del||p.on!==c.id)continue;const dx=Math.max(0,Math.min(w,p.dx??0))-w/2,dy=Math.max(0,Math.min(h,p.dy??0))-h/2;
+    const x=Math.round(cx+dx*Math.cos(a)-dy*Math.sin(a)),y=Math.round(cy+dx*Math.sin(a)+dy*Math.cos(a));if(x!==p.x||y!==p.y){p.x=x;p.y=y;const pe=elOf(p.id);if(pe)place(pe,p);moved=true}}
+  if(moved)drawLinks()}
+{const _pl=place;place=function(el,it,...a){const r=_pl.call(this,el,it,...a);if(it&&it.type!=='pin'&&!it.del&&pinIdx.has(it.id))pinFollow(it,el);return r}}
+{const _ap=attachPin;attachPin=function(pin,...a){const r=_ap.call(this,pin,...a);const c=pin.on&&board()?.items[pin.on];if(c)pinLocal(pin,c);pinReindex();return r}}
+{const _ai=addItem;addItem=function(d,...a){const it=_ai.call(this,d,...a);if(it?.type==='pin'){const c=it.on&&board()?.items[it.on];if(c)pinLocal(it,c);pinReindex()}return it}}
+{const _pa=paintAll;paintAll=function(){pinReindex();return _pa.apply(this,arguments)}}
+{const _ob=openBoard;openBoard=function(...a){const r=_ob.apply(this,a);pinReindex();return r}}
+pinReindex();
 /* ================= запуск ================= */
 (async()=>{setTheme(localStorage.theme||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'));buildDock();setTool('select');
   for(const b of await idb.all('boards'))boards[b.id]=b;
