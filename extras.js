@@ -1240,8 +1240,7 @@ function openCli(){let w=$('#cli');if(w){w.hidden=!w.hidden;if(!w.hidden){w.quer
   inp.focus()}
 document.addEventListener('keydown',e=>{if(e.code==='Backquote'&&!e.ctrlKey&&!e.metaKey&&!isEditing()&&!document.querySelector('dialog[open]')){e.preventDefault();openCli()}});
 (()=>{const b=h('button',{className:'ib',id:'cliBtn',title:'Терминал (` или Ё)',innerHTML:ic('term'),onclick:openCli});$('#searchBtn').before(b)})();
-(()=>{const host=$('#sCrt').closest('label');host.after(h('label',{className:'cbx'},h('input',{type:'checkbox',id:'sSfx',checked:localStorage.sfx==='1',onchange:e=>{localStorage.sfx=e.target.checked?'1':'0';sfx('ok')}}),' Звуки интерфейса в стиле 90-х'),
-  h('label',{className:'cbx'},h('input',{type:'checkbox',id:'sJp',checked:jpOn(),onchange:e=>{localStorage.jp=e.target.checked?'1':'0';decorateJP()}}),' Японские подписи (タスク, 設定…)'))})();
+(()=>{const host=$('#sCrt').closest('label');host.after(h('label',{className:'cbx'},h('input',{type:'checkbox',id:'sSfx',checked:localStorage.sfx==='1',onchange:e=>{localStorage.sfx=e.target.checked?'1':'0';sfx('ok')}}),' Звуки интерфейса в стиле 90-х'))})();
 
 
 /* ================= скины HUD по референсам ================= */
@@ -1374,7 +1373,7 @@ let lqBootDone=false,lqLoadT=0;
   const moods=h('div',{className:'lqmood'},...Object.entries(MOODS).map(([k,s])=>{const b=h('button',{type:'button',title:s.l,onclick:()=>setMood(k)},h('i',{style:`background:linear-gradient(135deg,${s.pv.join(',')})`}),h('span',{},s.l));b.dataset.k=k;return b}));
   const mv=h('label',{className:'cbx'},h('input',{type:'checkbox',checked:localStorage.lqMove!=='0',onchange:e=>{localStorage.lqMove=e.target.checked?'1':'0';document.documentElement.classList.toggle('calm',!e.target.checked)}}),' Плавное движение градиента на фоне');
   const bt=h('label',{className:'cbx'},h('input',{type:'checkbox',checked:localStorage.bootOff!=='1',onchange:e=>{localStorage.bootOff=e.target.checked?'0':'1'}}),' ASCII-заставка при запуске');
-  host.before(h('div',{},h('label',{},'Настроение фона'),moods),mv,bt)})();
+  host.before(bt)})();
 CMDS.theme='theme aurora|ember|toxic|ocean — настроение фона';
 {const _run=cliRun;cliRun=function(line){const[c,a]=line.trim().split(/\s+/);const lc=c?.toLowerCase();
   if(lc==='theme'||lc==='mood'){cliPrint(cliPs()+' '+line.trim(),'m');if(!MOODS[a]){cliPrint('theme '+Object.keys(MOODS).join('|'),'e');return}setMood(a);cliPrint('фон: '+MOODS[a].l,'a');return}
@@ -1498,34 +1497,8 @@ new MutationObserver(()=>{const c=$('#cards');if(c.classList.contains('loading')
 (()=>{const old=$('#sSfx')?.closest('label');if(!old)return;old.lastChild.textContent=' Звуки интерфейса';
   const cb=$('#sSfx');cb.checked=localStorage.sfx!=='0';cb.onchange=e=>{localStorage.sfx=e.target.checked?'1':'0';sfx('check')};
   const vol=h('input',{type:'range',min:'0.1',max:'1',step:'0.05',value:localStorage.sfxVol||'0.6',oninput:e=>{localStorage.sfxVol=e.target.value},onchange:()=>sfx('done')});
-  old.after(h('label',{className:'sfxvol'},ic('music',16),vol))})();
+  old.after(h('label',{className:'sfxvol'},h('span',{innerHTML:ic('music',16),style:'display:flex'}),vol))})();
 {const _os=openSettings;openSettings=function(){_os();const c=$('#sSfx');if(c)c.checked=localStorage.sfx!=='0'}}
-
-/* ================= STREET — неон, граффити, светящиеся картинки ================= */
-(()=>{return;const k='street',g=GLASS[k];
-  const b=h('button',{type:'button',onclick:()=>setGlass(k)},h('div',{className:'pv'}),h('b',{},g.l),h('small',{},g.d));b.dataset.k=k;sel.prepend(b)})();
-
-const stTag=h('b',{className:'sttag'});$('#lqBg')?.append(stTag);
-const stOn=()=>document.documentElement.dataset.glass==='street';
-function stGlow(){if(!stOn())return;for(const im of document.querySelectorAll('#cards .t-image .imw .im')){const w=im.closest('.imw'),bd=w.parentElement;const src=im.currentSrc||im.src;if(!src)continue;
-    let g=bd.querySelector(':scope>.imglow');if(!g){g=h('div',{className:'imglow'});bd.prepend(g)}
-    if(g._src!==src){g._src=src;g.style.backgroundImage=`url("${src.replace(/"/g,'%22')}")`}
-    g.style.left=w.offsetLeft+'px';g.style.top=w.offsetTop+'px';g.style.width=w.offsetWidth+'px';g.style.height=w.offsetHeight+'px'}}
-let stT=0;const stSched=()=>{cancelAnimationFrame(stT);stT=requestAnimationFrame(stGlow)};
-new MutationObserver(ms=>{if(!stOn())return;for(const m of ms)for(const n of m.addedNodes)if(n.nodeType===1&&!n.classList.contains('imglow')){stSched();return}}).observe($('#cards'),{childList:true,subtree:true});
-document.addEventListener('load',e=>{if(e.target.classList?.contains('im'))stSched()},true);
-function stTagText(){const b=board();stTag.textContent=(b?.title||'PARTITURA').slice(0,18)}
-{const _pa=paintAll;paintAll=function(){_pa();if(stOn()){stTagText();stSched()}}}
-{const _sg=setGlass;setGlass=function(k,q){_sg(k,q);if(stOn()){stTagText();stSched()}}}
-stTagText();setTimeout(stSched,300);
-/* орбиты, искры и микротипографика по углам */
-(()=>{const bg=$('#lqBg');if(!bg)return;const o=h('div',{className:'storb'});
-  o.innerHTML='<svg viewBox="0 0 1000 1000" preserveAspectRatio="none"><ellipse cx="560" cy="430" rx="470" ry="150" transform="rotate(-14 560 430)"/><ellipse cx="520" cy="470" rx="400" ry="110" transform="rotate(-14 520 470)"/><ellipse cx="300" cy="860" rx="520" ry="210" transform="rotate(8 300 860)"/><circle class="d" cx="140" cy="508" r="5"/><circle class="d" cx="930" cy="312" r="3.5"/><path class="sp" d="M820 640l4 14 14 4-14 4-4 14-4-14-14-4 14-4z"/><path class="sp" d="M180 220l3 10 10 3-10 3-3 10-3-10-10-3 10-3z"/></svg>';
-  bg.append(o);bg.append(h('div',{className:'stmeta l'},'PARTITURA',h('br'),'SYS_01 — ',String(new Date().getFullYear())));
-  bg.append(h('div',{className:'stmeta r'},'IDEAS · DESIGN · PROGRESS'))})();
-
-/* ================= простое матовое — по умолчанию ================= */
-
 
 /* ================= v25: БЕТОН — этикетки на тёмном бетоне, тихий точечный рельеф ================= */
 const skHash=s=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h>>>0};
@@ -1540,7 +1513,8 @@ const skS=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*
 /* бетонная текстура — один раз */
 let skConc=0;
 function skConcrete(){if(skConc)return;skConc=1;const c=document.createElement('canvas'),S=512;c.width=c.height=S;const x=c.getContext('2d'),im=x.createImageData(S,S);
-  for(let j=0;j<S;j++)for(let i=0;i<S;i++){const n=.6*skF(i/S*6,j/S*6)+.4*skH(i,j)*.55+(skH(i>>1,j>>1)>.987?-.22:0)+(skH(i,j+7)>.9993?.25:0);
+  if(!skFA){skFA=skField(11,5);skFB=skField(503,4)}const fC=skField(77,5);
+  for(let j=0;j<S;j++)for(let i=0;i<S;i++){const n=.45*skAt(fC,i/S,j/S)+.2*skAt(skFB,i/S*3,j/S*3)+.4*skH(i,j)*.55+(skH(i>>1,j>>1)>.987?-.22:0)+(skH(i,j+7)>.9993?.25:0);
     const v=22+32*n,o=(j*S+i)*4;im.data[o]=v;im.data[o+1]=v;im.data[o+2]=v*.97;im.data[o+3]=255}
   x.putImageData(im,0,0);document.documentElement.style.setProperty('--concrete',`url(${c.toDataURL('image/png')})`)}
 /* поле высот: бесшовное, считается один раз, дальше только сдвигается */
@@ -1553,17 +1527,17 @@ function skAt(f,x,y){x=((x%1)+1)%1*SKN;y=((y%1)+1)%1*SKN;const xi=x|0,yi=y|0,xf=
   const a=f[yi*SKN+xi],b=f[yi*SKN+x1],c=f[y1*SKN+xi],d=f[y1*SKN+x1];return a+(b-a)*xf+(c-a)*yf+(a-b-c+d)*xf*yf}
 const skCv=h('canvas',{id:'skinBg'});$('#lqBg')?.prepend(skCv);
 $('#lqBg')?.append(h('div',{className:'cnMeta l'},'PARTITURA — CONCRETE SYSTEM — '+new Date().getFullYear()),h('div',{className:'cnMeta r'},h('b',{},'■ '),'SECTOR 07',h('br'),'LOAD-BEARING IDEAS'));
-const SKB=10;let skW=0,skHh=0,skRaf=0,skLast=0,skT0=performance.now();const skStill=matchMedia('(prefers-reduced-motion: reduce)');
+const SKB=12;let skW=0,skHh=0,skRaf=0,skLast=0,skT0=performance.now();const skStill=matchMedia('(prefers-reduced-motion: reduce)');
 const skOn=()=>document.documentElement.dataset.glass==='concrete';
 function skSize(){const W=innerWidth,H=innerHeight;if(W===skW&&H===skHh)return;skW=W;skHh=H;skCv.width=W;skCv.height=H}
 function skDraw(t){const x=skCv.getContext('2d'),W=skW,H=skHh,st=W<700?9:11,sc=1.15/Math.max(W,H);x.clearRect(0,0,W,H);
   const buckets=Array.from({length:SKB},()=>[]),hot=[];
   for(let j=st/2;j<H;j+=st)for(let i=st/2;i<W;i+=st){const u=i*sc,v=j*sc;
-    const h=.68*skAt(skFA,u+t*.0042,v+t*.0011)+.32*skAt(skFB,u*1.6-t*.0027,v*1.6+t*.0019);
-    const lv=skS(.4,.72,h),g=h*13,cont=Math.abs(g-Math.floor(g)-.5)>.44;let a=.035+.26*lv+(cont?.12*skS(.42,.62,h):0);if(a<.045)continue;
-    const s=.8+2.2*lv;if(cont&&h>.7){hot.push(i,j,s);continue}buckets[Math.min(SKB-1,a*SKB/.45|0)].push(i-s/2,j-s/2,s)}
-  for(let b=0;b<SKB;b++){const L=buckets[b];if(!L.length)continue;x.fillStyle=`rgba(214,209,198,${((b+.5)*.45/SKB).toFixed(3)})`;x.beginPath();for(let k=0;k<L.length;k+=3)x.rect(L[k],L[k+1],L[k+2],L[k+2]);x.fill()}
-  if(hot.length){x.fillStyle='rgba(226,86,29,.42)';x.beginPath();for(let k=0;k<hot.length;k+=3)x.rect(hot[k]-hot[k+2]/2,hot[k+1]-hot[k+2]/2,hot[k+2],hot[k+2]);x.fill()}}
+    const h=.68*skAt(skFA,u+t*.0065,v+t*.0018)+.32*skAt(skFB,u*1.6-t*.0042,v*1.6+t*.003);
+    const lv=skS(.36,.7,h),g=h*13,cont=Math.abs(g-Math.floor(g)-.5)>.43;let a=.06+.46*lv+(cont?.2*skS(.4,.6,h):0);if(a<.075)continue;
+    const s=.5+1.45*lv;if(cont&&h>.68){hot.push(i,j,s+.3);continue}buckets[Math.min(SKB-1,a*SKB/.72|0)].push(i,j,s)}
+  for(let b=0;b<SKB;b++){const L=buckets[b];if(!L.length)continue;x.fillStyle=`rgba(214,209,198,${((b+.5)*.72/SKB).toFixed(3)})`;x.beginPath();for(let k=0;k<L.length;k+=3){x.moveTo(L[k]+L[k+2],L[k+1]);x.arc(L[k],L[k+1],L[k+2],0,6.2832)}x.fill()}
+  if(hot.length){x.fillStyle='rgba(226,86,29,.62)';x.beginPath();for(let k=0;k<hot.length;k+=3){x.moveTo(hot[k]+hot[k+2],hot[k+1]);x.arc(hot[k],hot[k+1],hot[k+2],0,6.2832)}x.fill()}}
 function skLoop(now){skRaf=0;if(!skOn()||document.hidden)return;if(now-skLast>=66){skLast=now;skDraw((now-skT0)/1000)}if(!skStill.matches)skRaf=requestAnimationFrame(skLoop)}
 function skApply(){if(!skOn()){cancelAnimationFrame(skRaf);skRaf=0;return}skConcrete();if(!skFA){skFA=skField(11,5);skFB=skField(503,4)}skSize();skLast=0;
   if(skStill.matches)skDraw(0);else if(!skRaf)skRaf=requestAnimationFrame(skLoop)}
@@ -1571,6 +1545,8 @@ function skApply(){if(!skOn()){cancelAnimationFrame(skRaf);skRaf=0;return}skConc
 let skRT=0;addEventListener('resize',()=>{clearTimeout(skRT);skRT=setTimeout(()=>{skSize();skLast=0;if(skStill.matches)skDraw(0)},200)});
 document.addEventListener('visibilitychange',skApply);
 localStorage.glassV='concrete26';setGlass('concrete',true);
+if(localStorage.jp!=='0'){localStorage.jp='0';try{decorateJP()}catch{}}
+document.documentElement.classList.remove('calm');
 skApply();
 /* ================= запуск ================= */
 (async()=>{setTheme(localStorage.theme||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'));buildDock();setTool('select');

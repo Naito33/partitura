@@ -690,55 +690,9 @@ html #boot pre,html #boot .sub,html #boot .log{position:relative}
 .lqmood i{display:block;height:34px;border-radius:10px}
 
 /* ===== эффекты стекла: frost (матовое) и liquid (жидкое) ===== */
-.lq{--noise:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");--gnoise:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
-/* фон: чёткие градиентные фигуры с зерном, как у Kuro */
-.lq:is([data-glass=frost],[data-glass=liquid]) #lqBg{background:#05051a}
-[data-theme=liquid][data-glass]:not([data-glass=soft]){--bg:#05051a}
-.lq:is([data-glass=frost],[data-glass=liquid]) #lqBg i{opacity:1;filter:none}
-.lq:is([data-glass=frost],[data-glass=liquid]) #lqBg i:nth-child(1){left:-12vmax;top:-22vmax;width:62vmax;height:62vmax;border-radius:47% 53% 58% 42%/52% 44% 56% 48%;background:linear-gradient(205deg,var(--b3) 0%,var(--b1) 48%,var(--b2) 100%);animation:lqR1 70s ease-in-out infinite alternate}
-.lq:is([data-glass=frost],[data-glass=liquid]) #lqBg i:nth-child(2){right:-14vmax;bottom:-24vmax;left:auto;top:auto;width:56vmax;height:52vmax;border-radius:58% 42% 36% 64%/45% 60% 40% 55%;background:linear-gradient(160deg,var(--b1) 0%,var(--b3) 45%,#fff 130%);animation:lqR2 80s ease-in-out infinite alternate}
-.lq:is([data-glass=frost],[data-glass=liquid]) #lqBg i:nth-child(3){left:-8vmax;bottom:-26vmax;top:auto;width:40vmax;height:40vmax;border-radius:50%;background:linear-gradient(30deg,var(--b4) 0%,var(--b2) 55%,#fff 120%);animation:lqR1 90s ease-in-out infinite alternate-reverse}
-.lq:is([data-glass=frost],[data-glass=liquid]) #lqBg i:nth-child(4){right:18vmax;top:8vmax;bottom:auto;width:16vmax;height:16vmax;border-radius:50%;background:linear-gradient(135deg,var(--b2),var(--b4));animation:lqR2 60s ease-in-out infinite alternate-reverse}
+.lq{--noise:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");--gnoise:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}/* фон: чёткие градиентные фигуры с зерном, как у Kuro */
 @keyframes lqR1{to{transform:translate(4vmax,3vmax) rotate(28deg)}}
-@keyframes lqR2{to{transform:translate(-4vmax,-3vmax) rotate(-24deg)}}
-.lq:is([data-glass=frost],[data-glass=liquid]) #lqBg:before{background:radial-gradient(ellipse at 50% 50%,transparent 55%,rgba(3,3,15,.55) 100%)}
-.lq:is([data-glass=frost],[data-glass=liquid]) #lqBg:after{background-image:var(--noise);mix-blend-mode:soft-light;opacity:.16}
-/* ---- МАТОВОЕ ---- */
-.lq[data-glass=frost]{--glass:rgba(255,255,255,.07)}
-.lq[data-glass=frost] :is(.glass,.win,dialog,.pop,#cli,#ctx,#minimap,#toast),
-.lq[data-glass=frost] .card:not(.bare):not(.t-heading):not(.t-draw):not(.t-pin):not(.t-lens):not(.t-shape):not(.t-sticky){
-  background:var(--gnoise),linear-gradient(135deg,rgba(255,255,255,.16),rgba(255,255,255,.02) 55%,rgba(255,255,255,.06))!important;background-size:200px 200px,auto!important;
-  -webkit-backdrop-filter:blur(22px) saturate(180%) brightness(1.05);backdrop-filter:blur(22px) saturate(180%) brightness(1.05);
-  border:1px solid rgba(255,255,255,.2)!important;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 1px 0 0 rgba(255,255,255,.18),inset 0 -1px 0 rgba(255,255,255,.06),inset 14px 14px 30px -22px rgba(255,255,255,.35),0 24px 60px -24px rgba(0,0,0,.7)!important}
-.lq[data-glass=frost] .card.tint:not(.t-sticky):not(.bare):not(.t-frame){background:var(--gnoise),linear-gradient(135deg,color-mix(in srgb,var(--hue) 30%,rgba(255,255,255,.08)),rgba(255,255,255,.035))!important;background-size:200px 200px,auto!important}
-.lq[data-glass=frost] :is(.t-sticky,.t-sticky.tint){background:var(--gnoise),linear-gradient(135deg,color-mix(in srgb,var(--hue) 55%,transparent),color-mix(in srgb,var(--hue) 18%,transparent))!important;background-size:200px 200px,auto!important;
-  -webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);border:1px solid color-mix(in srgb,var(--hue) 45%,rgba(255,255,255,.35))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 14px 14px 28px -20px rgba(255,255,255,.45),0 18px 40px -18px rgba(0,0,0,.7)!important}
-.lq[data-glass=frost] .t-sticky .txt{color:#fff;font-weight:600}
-.lq[data-glass=frost] .t-sticky .kind{color:rgba(255,255,255,.65)}
-.lq[data-glass=frost] .card.sel:not(.bare){box-shadow:0 0 0 1.5px rgba(255,255,255,.7),0 0 40px -8px var(--acc),0 24px 60px -24px rgba(0,0,0,.75)!important}
-/* ---- ЖИДКОЕ ---- */
-.lq[data-glass=liquid]{--glass:rgba(255,255,255,.08);
-  --lglass:inset 0 1px 1px rgba(255,255,255,.75),inset 1px 0 1px rgba(255,255,255,.35),inset 0 -1px 1px rgba(255,255,255,.18),inset 10px 12px 22px -14px rgba(255,255,255,.45),inset -12px -16px 26px -18px rgba(255,255,255,.28),inset 0 0 0 1px rgba(255,255,255,.08)}
-.lq[data-glass=liquid] :is(.glass,.win,dialog,.pop,#cli,#ctx,#minimap,#toast),
-.lq[data-glass=liquid] .card:not(.bare):not(.t-heading):not(.t-draw):not(.t-pin):not(.t-lens):not(.t-shape):not(.t-sticky){
-  background:linear-gradient(150deg,rgba(255,255,255,.2),rgba(255,255,255,.05) 45%,rgba(255,255,255,.1))!important;
-  -webkit-backdrop-filter:blur(14px) saturate(190%) brightness(1.08);backdrop-filter:blur(14px) saturate(190%) brightness(1.08);
-  backdrop-filter:url(#lqRefract) blur(10px) saturate(190%) brightness(1.08);
-  border:1px solid rgba(255,255,255,.22)!important;box-shadow:var(--lglass),0 26px 60px -22px rgba(0,0,0,.7),0 8px 18px -10px rgba(0,0,0,.5)!important}
-.lq[data-glass=liquid] .card:not(.bare):not(.t-heading):not(.t-draw):not(.t-pin):not(.t-lens):not(.t-shape):not(.t-frame){border-radius:24px!important}
-.lq[data-glass=liquid] .card.tint:not(.t-sticky):not(.bare):not(.t-frame){background:linear-gradient(150deg,color-mix(in srgb,var(--hue) 40%,rgba(255,255,255,.2)),rgba(255,255,255,.05) 55%,color-mix(in srgb,var(--hue) 15%,transparent))!important}
-.lq[data-glass=liquid] :is(.t-sticky,.t-sticky.tint){border-radius:28px!important;background:linear-gradient(175deg,color-mix(in srgb,var(--hue) 75%,#fff) 0%,var(--hue) 50%,color-mix(in srgb,var(--hue) 45%,#fff) 100%)!important;border:0!important;
-  box-shadow:inset 0 2px 2px rgba(255,255,255,.85),inset 0 -3px 6px rgba(255,255,255,.35),inset 14px 16px 26px -18px rgba(255,255,255,.9),inset -10px -14px 22px -14px color-mix(in srgb,var(--hue) 60%,#000),0 22px 44px -16px color-mix(in srgb,var(--hue) 85%,transparent),0 6px 14px -6px rgba(0,0,0,.45)!important}
-.lq[data-glass=liquid] .t-sticky .txt{color:#10101c;font-weight:700}
-.lq[data-glass=liquid] .card.sel:not(.bare){box-shadow:var(--lglass),0 0 0 2px rgba(255,255,255,.75),0 0 44px -8px var(--acc),0 26px 60px -22px rgba(0,0,0,.7)!important}
-.lq[data-glass=liquid] :is(.btn.pri,.tool.on,.chip.on,.tabs button.on){box-shadow:inset 0 1px 1px rgba(255,255,255,.8),inset 6px 8px 14px -10px rgba(255,255,255,.9),0 10px 24px -8px var(--acc)!important}
-.lq[data-glass=liquid] :is(.win,dialog,#cli){border-radius:30px!important}
-.lq[data-glass=liquid] .glass{border-radius:26px}
-.lq[data-glass=liquid] .bar{height:10px;background:rgba(255,255,255,.12);box-shadow:inset 0 1px 3px rgba(0,0,0,.45),inset 0 -1px 0 rgba(255,255,255,.15)}
-.lq[data-glass=liquid] .fill{box-shadow:inset 0 1px 1px rgba(255,255,255,.7),0 0 14px -2px var(--acc)}
-.lq[data-glass=frost] :is(.glass,.win,dialog,.pop,#cli,#ctx,#toast){background:var(--gnoise),linear-gradient(135deg,rgba(255,255,255,.14),rgba(255,255,255,.02) 55%,rgba(255,255,255,.06)),rgba(14,14,34,.28)!important;background-size:200px 200px,auto,auto!important}
-.lq[data-glass=liquid] :is(.glass,.win,dialog,.pop,#cli,#ctx,#toast){background:linear-gradient(150deg,rgba(255,255,255,.18),rgba(255,255,255,.04) 45%,rgba(255,255,255,.08)),rgba(14,14,34,.34)!important}
+@keyframes lqR2{to{transform:translate(-4vmax,-3vmax) rotate(-24deg)}}/* ---- МАТОВОЕ ---- *//* ---- ЖИДКОЕ ---- */
 .lq.calm #lqBg i{animation:none!important}
 @media (prefers-reduced-motion:reduce){.lq #lqBg i{animation:none!important}}
 .gsel{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 10px}
@@ -748,10 +702,6 @@ html #boot pre,html #boot .sub,html #boot .log{position:relative}
 .gsel .pv{height:44px;border-radius:10px;position:relative;overflow:hidden;background:#05051a}
 .gsel .pv:before{content:'';position:absolute;left:-6px;top:-10px;width:40px;height:40px;border-radius:50%;background:linear-gradient(200deg,#ff4fd8,#7b5cff,#00c2ff)}
 .gsel .pv:after{content:'';position:absolute;left:16px;top:10px;right:10px;bottom:8px;border-radius:8px}
-.gsel [data-k=soft] .pv:before{filter:blur(10px)}
-.gsel [data-k=soft] .pv:after{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1)}
-.gsel [data-k=frost] .pv:after{background:var(--noise),rgba(255,255,255,.1);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.2)}
-.gsel [data-k=liquid] .pv:after{background:linear-gradient(150deg,rgba(255,255,255,.3),rgba(255,255,255,.06));-webkit-backdrop-filter:blur(3px) saturate(180%);backdrop-filter:blur(3px) saturate(180%);border-radius:12px;box-shadow:inset 0 1px 1px rgba(255,255,255,.8),inset 6px 6px 10px -6px rgba(255,255,255,.6),0 6px 12px -4px rgba(0,0,0,.6)}
 
 .skinsw{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:6px}
 .skinsw button{text-align:left;padding:10px;border:1px solid var(--line2);display:flex;flex-direction:column;gap:6px;font-size:12.5px}
@@ -976,11 +926,7 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-w
 #toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 #toast button{color:var(--acc);font-weight:650;white-space:nowrap}
 @media (max-width:700px){#people,#themeBtn,#actBtn{display:none}#zoom{top:calc(74px + var(--sa));bottom:auto}.tpls{grid-template-columns:1fr}#top{gap:0}#hint{top:calc(120px + var(--sa))}}
-[hidden]{display:none!important}
-/* ===== v20: матовое без зерна, единый стиль, иконки ===== */
-.lq[data-glass=frost]{--gnoise:none}
-.lq:is([data-glass=frost],[data-glass=liquid]) #lqBg:after{opacity:.05}
-.gsel [data-k=frost] .pv:after{background:rgba(255,255,255,.12)}
+[hidden]{display:none!important}/* ===== v20: матовое без зерна, единый стиль, иконки ===== */
 .lq [data-jp]:after{content:none!important}
 /* иконки-кнопки */
 .ibx{width:36px;height:36px;border-radius:12px;display:inline-grid;place-items:center;flex:none;color:var(--tx);background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);cursor:pointer;
@@ -996,16 +942,7 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-w
 .df .dfl{flex:1;font:600 10px/1 var(--mono,monospace);letter-spacing:.2em;color:var(--mut);opacity:.7}
 dialog{position:relative}
 dialog .xcorner{position:sticky;top:0;float:right;margin:-4px -4px 0 10px;width:34px;height:34px;border-radius:50%;z-index:3;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
-dialog .row .ibx{width:42px;height:42px;border-radius:14px}
-/* единый стиль внутренних элементов в стекле */
-.lq:is([data-glass=frost],[data-glass=liquid]) .kc{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08);border-radius:14px}
-.lq:is([data-glass=frost],[data-glass=liquid]) .kt{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:11px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
-.lq:is([data-glass=frost],[data-glass=liquid]) :is(input,select,textarea):not([type=checkbox]):not([type=range]):not(#boardTitle):not(#q){background:rgba(255,255,255,.06)!important;border:1px solid rgba(255,255,255,.14)!important;border-radius:12px!important}
-.lq:is([data-glass=frost],[data-glass=liquid]) .btn:not(.pri){background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:12px}
-.lq:is([data-glass=frost],[data-glass=liquid]) .bar{background:rgba(255,255,255,.1)}
-.lq[data-glass=frost] .card:not(.bare):not(.t-shape):not(.t-draw):not(.t-pin):not(.t-heading):not(.t-lens){border-radius:20px!important}
-.lq[data-glass=frost] :is(.win,dialog,#cli){border-radius:26px!important}
-.lq[data-glass=frost] :is(#top,#dock,#zoom){border-radius:22px!important}
+dialog .row .ibx{width:42px;height:42px;border-radius:14px}/* единый стиль внутренних элементов в стекле */
 /* ===== v21: анимации появления и исчезновения ===== */
 @media (prefers-reduced-motion:no-preference){
 .lq .win{animation:lqWinIn .42s cubic-bezier(.2,.9,.25,1.12)}
@@ -1036,148 +973,11 @@ dialog .row .ibx{width:42px;height:42px;border-radius:14px}
 .lq #bload{animation:lqFade .25s ease-out}
 }
 .sfxvol{display:flex!important;align-items:center;gap:10px;margin:4px 0 8px;color:var(--mut)}
-.sfxvol input{flex:1;accent-color:var(--acc)}
-/* ===== STREET: неон, граффити, ретрофутуризм ===== */
-[data-theme=liquid][data-glass=street]{--bg:#09090c;--card:rgba(255,255,255,.045);--card2:rgba(255,255,255,.07);--line:rgba(255,255,255,.06);--line2:rgba(255,255,255,.1);--mut:#8f8fa3;
-  --fs:"Rubik Wet Paint","Unbounded",sans-serif;--fg:"Rubik Glitch","Unbounded",sans-serif}
-.sttag,.imglow{display:none}
-.lq[data-glass=street] #lqBg{background:#09090c}
-.lq[data-glass=street] #lqBg i{opacity:.5;filter:blur(40px);border-radius:50%}
-.lq[data-glass=street] #lqBg i:nth-child(1){left:-8vmax;top:-12vmax;width:42vmax;height:34vmax;background:radial-gradient(closest-side,var(--b1),transparent 75%)}
-.lq[data-glass=street] #lqBg i:nth-child(2){right:-6vmax;top:18vh;width:30vmax;height:38vmax;background:radial-gradient(closest-side,var(--b3),transparent 75%);opacity:.38}
-.lq[data-glass=street] #lqBg i:nth-child(3){left:30vw;bottom:-18vmax;width:46vmax;height:30vmax;background:radial-gradient(closest-side,var(--b2),transparent 75%);opacity:.4}
-.lq[data-glass=street] #lqBg i:nth-child(4){left:8vw;top:52vh;width:14vmax;height:14vmax;background:radial-gradient(closest-side,var(--b4),transparent 75%);opacity:.45}
-/* ретро-сетка горизонта */
-.lq[data-glass=street] #lqBg:before{inset:auto -50% -2% -50%;height:52%;z-index:1;opacity:.55;
-  background:linear-gradient(color-mix(in srgb,var(--acc2) 55%,transparent) 1px,transparent 1px) 0 0/70px 70px,linear-gradient(90deg,color-mix(in srgb,var(--acc) 45%,transparent) 1px,transparent 1px) 0 0/70px 70px;
-  transform:perspective(420px) rotateX(64deg);transform-origin:50% 100%;-webkit-mask:linear-gradient(transparent,#000 75%);mask:linear-gradient(transparent,#000 75%)}
-/* растровые точки, как на плакате */
-.lq[data-glass=street] #lqBg:after{opacity:1;mix-blend-mode:normal;background:radial-gradient(rgba(255,255,255,.1) 1px,transparent 1.6px) 0 0/7px 7px;
-  -webkit-mask:radial-gradient(ellipse 45% 40% at 78% 22%,#000,transparent),radial-gradient(ellipse 35% 35% at 12% 78%,#000,transparent);mask:radial-gradient(ellipse 45% 40% at 78% 22%,#000,transparent),radial-gradient(ellipse 35% 35% at 12% 78%,#000,transparent)}
-/* тег-граффити с названием доски */
-.lq[data-glass=street] .sttag{display:block;position:absolute;z-index:1;right:3vw;top:16vh;max-width:90vw;font:400 clamp(70px,13vw,210px)/.9 var(--fs);letter-spacing:-.01em;white-space:nowrap;
-  transform:rotate(-7deg);background:linear-gradient(100deg,var(--b1),var(--b3) 55%,var(--b2));-webkit-background-clip:text;background-clip:text;color:transparent;opacity:.16;filter:blur(.6px)}
-/* хром: тёмное дымчатое стекло без обводки */
-.lq[data-glass=street] :is(#top,#dock,#zoom,.glass,.win,dialog,.pop,#cli,#ctx,#minimap,#toast){background:rgba(12,12,16,.72)!important;-webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);
-  border:0!important;box-shadow:0 0 0 1px rgba(255,255,255,.05),0 0 60px -24px var(--acc),0 24px 60px -24px #000!important}
-.lq[data-glass=street] :is(#top,#dock,#zoom){border-radius:16px!important}
-.lq[data-glass=street] :is(.win,dialog,#cli){border-radius:18px!important}
-.lq[data-glass=street] #boardTitle{font-family:var(--fg);font-size:22px;letter-spacing:.01em;color:#fff;text-shadow:0 0 18px color-mix(in srgb,var(--acc) 60%,transparent)}
-/* карточки: без рамок, мягкое свечение своим цветом */
-.lq[data-glass=street] .card:not(.bare):not(.t-heading):not(.t-draw):not(.t-pin):not(.t-lens):not(.t-shape):not(.t-sticky):not(.t-frame):not(.t-image){
-  background:linear-gradient(170deg,rgba(26,26,34,.82),rgba(14,14,20,.78))!important;border:0!important;border-radius:10px!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
-  box-shadow:0 0 0 1px rgba(255,255,255,.035),0 0 44px -14px color-mix(in srgb,var(--hue,var(--acc)) 70%,transparent),0 18px 40px -22px #000!important}
-.lq[data-glass=street] .card.tint:not(.t-sticky):not(.bare):not(.t-frame):not(.t-image){background:linear-gradient(170deg,color-mix(in srgb,var(--hue) 22%,rgba(20,20,28,.85)),rgba(14,14,20,.8))!important;
-  box-shadow:0 0 0 1px color-mix(in srgb,var(--hue) 18%,transparent),0 0 56px -10px color-mix(in srgb,var(--hue) 75%,transparent),0 18px 40px -22px #000!important}
-.lq[data-glass=street] .card.sel:not(.bare){box-shadow:0 0 0 2px var(--acc),0 0 50px -6px var(--acc),0 18px 40px -22px #000!important}
-.lq[data-glass=street] .kind{color:var(--acc);font:500 9.5px/1 var(--mono);letter-spacing:.18em}
-.lq[data-glass=street] .kind span:before{content:'// ';opacity:.6}
-/* стикеры как распылённая краска: размытые края */
-.lq[data-glass=street] :is(.t-sticky,.t-sticky.tint){background:var(--hue,var(--acc))!important;border:0!important;border-radius:3px!important;
-  box-shadow:0 0 18px 3px color-mix(in srgb,var(--hue,var(--acc)) 80%,transparent),0 0 70px 6px color-mix(in srgb,var(--hue,var(--acc)) 35%,transparent)!important}
-.lq[data-glass=street] .t-sticky .txt{color:#0b0b10;font-weight:700}
-.lq[data-glass=street] .t-sticky .kind{color:rgba(0,0,0,.55)}
-/* заголовки — граффити */
-.lq[data-glass=street] .t-heading .txt{font-family:var(--fs)!important;font-weight:400!important;text-transform:none;letter-spacing:0;font-size:46px;line-height:1;
-  background:linear-gradient(95deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 14px color-mix(in srgb,var(--acc) 55%,transparent))}
-/* картинки: размытые края + свечение собственными цветами */
-.lq[data-glass=street] .card.t-image{background:transparent!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none;backdrop-filter:none}
-.lq[data-glass=street] .t-image .bd{position:relative;padding:0}
-.lq[data-glass=street] .t-image .imw{background:transparent;border-radius:0;
-  -webkit-mask:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent),linear-gradient(transparent,#000 10%,#000 90%,transparent);-webkit-mask-composite:source-in;
-  mask:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent) intersect,linear-gradient(transparent,#000 10%,#000 90%,transparent)}
-.lq[data-glass=street] .t-image .im{border-radius:0;background:transparent}
-.lq[data-glass=street] .imglow{display:block;position:absolute;z-index:-1;pointer-events:none;background-size:cover;background-position:center;
-  filter:blur(26px) saturate(2.2) brightness(1.25);opacity:.9;transform:scale(1.12)}
-.lq[data-glass=street] .card.t-image.sel{box-shadow:none!important}
-.lq[data-glass=street] .card.t-image.sel .imw{outline:2px solid var(--acc);outline-offset:4px}
-/* прогресс и связи светятся */
-.lq[data-glass=street] .fill{background:linear-gradient(90deg,var(--acc),var(--acc2))!important;box-shadow:0 0 14px -2px var(--acc)}
-.lq[data-glass=street] .bar{background:rgba(255,255,255,.08);border-radius:2px}
-.lq[data-glass=street] #links{filter:drop-shadow(0 0 4px var(--acc))}
-.lq[data-glass=street] :is(.kc,.kt){border:0;background:rgba(255,255,255,.04);box-shadow:none}
-.lq[data-glass=street] .kt{background:rgba(255,255,255,.06);border-radius:6px}
-.lq[data-glass=street] .ibx{border:0;background:rgba(255,255,255,.06)}
-.lq[data-glass=street] .ibx:hover{box-shadow:0 0 18px -4px var(--acc)}
+.sfxvol input{flex:1;accent-color:var(--acc)}/* ===== STREET: неон, граффити, ретрофутуризм ===== */
+.sttag,.imglow{display:none}/* ретро-сетка горизонта *//* растровые точки, как на плакате *//* тег-граффити с названием доски *//* хром: тёмное дымчатое стекло без обводки *//* карточки: без рамок, мягкое свечение своим цветом *//* стикеры как распылённая краска: размытые края *//* заголовки — граффити *//* картинки: размытые края + свечение собственными цветами *//* прогресс и связи светятся */
 .gsel{grid-template-columns:repeat(2,1fr)}
-.gsel [data-k=street] .pv{background:#09090c}
-.gsel [data-k=street] .pv:before{background:radial-gradient(closest-side,#ff2bd6,transparent);filter:blur(4px)}
-.gsel [data-k=street] .pv:after{background:linear-gradient(90deg,#c6ff00,#00e5ff);border-radius:3px;box-shadow:0 0 14px 2px rgba(198,255,0,.6);left:22px;right:22px;top:14px;bottom:14px}
 /* космос: затмение, тёплый warp-градиент, орбиты */
-.storb,.stmeta{display:none}
-.lq[data-glass=street] #lqBg i:nth-child(1){left:auto;right:-14vmax;top:-22vmax;width:60vmax;height:60vmax;filter:blur(6px);opacity:1;animation:none;
-  background:radial-gradient(circle,#09090c 54%,color-mix(in srgb,var(--b1) 90%,#fff) 58%,color-mix(in srgb,var(--b1) 55%,transparent) 61%,transparent 71%)}
-.lq[data-glass=street] #lqBg i:nth-child(2){left:-10vmax;right:auto;top:auto;bottom:-26vmax;width:56vmax;height:56vmax;filter:blur(10px);opacity:.9;animation:none;
-  background:radial-gradient(circle at 58% 40%,transparent 50%,color-mix(in srgb,var(--b2) 80%,#fff) 53%,color-mix(in srgb,var(--b2) 40%,transparent) 58%,transparent 68%)}
-.lq[data-glass=street] #lqBg i:nth-child(3){left:34vw;top:30vh;bottom:auto;width:34vmax;height:16vmax;border-radius:50%;filter:blur(46px);opacity:.42;transform:rotate(-24deg);
-  background:linear-gradient(90deg,var(--b4),var(--b3))}
-.lq[data-glass=street] #lqBg i:nth-child(4){left:12vw;top:40vh;width:2vmax;height:2vmax;filter:blur(1px);opacity:.9;background:radial-gradient(circle,#fff,color-mix(in srgb,var(--b3) 70%,transparent) 45%,transparent 70%)}
-.lq[data-glass=street] .storb{display:block;position:absolute;inset:0;z-index:1}
-.lq[data-glass=street] .storb svg{width:100%;height:100%}
-.lq[data-glass=street] .storb ellipse{fill:none;stroke:rgba(255,255,255,.14);stroke-width:1;vector-effect:non-scaling-stroke}
-.lq[data-glass=street] .storb .d{fill:#fff}
-.lq[data-glass=street] .storb .sp{fill:#fff;opacity:.7}
-.lq[data-glass=street] .stmeta{display:block;position:absolute;z-index:1;font:500 10px/1.6 var(--mono);letter-spacing:.32em;color:rgba(255,255,255,.4);text-transform:uppercase}
-.lq[data-glass=street] .stmeta.l{left:22px;bottom:96px}
-.lq[data-glass=street] .stmeta.r{right:14px;top:50%;writing-mode:vertical-rl;transform:translateY(-50%)}
-/* заголовки — глитч */
-.lq[data-glass=street] .t-heading .txt{font-family:var(--fg)!important;font-size:34px;text-transform:uppercase;line-height:1}
-/* скобки-уголки у картинок */
-.lq[data-glass=street] .t-image .bd:after{content:'';position:absolute;inset:-6px;pointer-events:none;opacity:.85;
-  --k:linear-gradient(var(--acc),var(--acc));
-  background:var(--k) 0 0/14px 1.5px,var(--k) 0 0/1.5px 14px,var(--k) 100% 0/14px 1.5px,var(--k) 100% 0/1.5px 14px,var(--k) 0 100%/14px 1.5px,var(--k) 0 100%/1.5px 14px,var(--k) 100% 100%/14px 1.5px,var(--k) 100% 100%/1.5px 14px;background-repeat:no-repeat}
-/* ===== ПРОСТОЕ: обычная доска с матовым стеклом ===== */
-[data-theme=liquid][data-glass=simple]{--bg:#111318;--tx:#eceef3;--mut:#9096a6;--line:rgba(255,255,255,.06);--line2:rgba(255,255,255,.1);--dot:rgba(255,255,255,.06);
-  --fd:"Onest","Segoe UI",sans-serif;--fb:"Onest","Segoe UI",system-ui,sans-serif;--glass:rgba(28,31,38,.62);--grad:var(--acc)}
-.lq[data-glass=simple] body{font-weight:400}
-.lq[data-glass=simple] #lqBg{background:#111318}
-.lq[data-glass=simple] #lqBg i{animation:none!important;opacity:.16;filter:blur(30px)}
-.lq[data-glass=simple] #lqBg i:nth-child(3),.lq[data-glass=simple] #lqBg i:nth-child(4){opacity:.08}
-.lq[data-glass=simple] #lqBg:before{background:none}
-.lq[data-glass=simple] #lqBg:after{display:none}
-/* панели и окна */
-.lq[data-glass=simple] :is(.glass,.win,dialog,.pop,#cli,#ctx,#minimap,#toast){background:rgba(28,31,38,.62)!important;-webkit-backdrop-filter:blur(24px) saturate(140%);backdrop-filter:blur(24px) saturate(140%);
-  border:1px solid rgba(255,255,255,.08)!important;box-shadow:0 12px 32px -12px rgba(0,0,0,.6)!important}
-.lq[data-glass=simple] :is(.glass,#top,#dock,#zoom){border-radius:14px!important}
-.lq[data-glass=simple] :is(.win,dialog,#cli){border-radius:16px!important}
-.lq[data-glass=simple] :is(.pop,#ctx,#toast,#minimap){border-radius:12px!important}
-.lq[data-glass=simple] :is(.btn,.chip,.badge,.lnk-b,.prio-b){border-radius:8px!important}
-.lq[data-glass=simple] :is(.tool,.cb,.mi,.pop>button,.tile,.bi,input,select,textarea,.kt,.kc,.sum,.imw,#zoom button){border-radius:8px!important}
-.lq[data-glass=simple] .ib{border-radius:10px!important}
-.lq[data-glass=simple] .ibx{border-radius:10px;box-shadow:none;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08)}
-.lq[data-glass=simple] .ibx.pri{background:var(--acc);color:#0d0f14;box-shadow:none}
-.lq[data-glass=simple] :is(.win-h b,dialog h3,.t-frame .ttl){font:600 15px/1.2 var(--fb);letter-spacing:0;background:none;color:var(--tx);-webkit-text-fill-color:currentColor}
-.lq[data-glass=simple] dialog h3{font-size:20px}
-.lq[data-glass=simple] :is(.phd,.sec,dialog h4){font:600 12px var(--fb);letter-spacing:0;text-transform:none;color:var(--mut)}
-.lq[data-glass=simple] .btn{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);box-shadow:none}
-.lq[data-glass=simple] :is(.btn.pri,.tool.on,.chip.on,.tabs button.on){background:var(--acc)!important;color:#0d0f14!important;box-shadow:none!important}
-.lq[data-glass=simple] .tool:is(.magic,.ai){box-shadow:none}
-.lq[data-glass=simple] .tool:is(.magic,.ai) svg{stroke:currentColor}
-/* бренд и название — обычный текст */
-.lq[data-glass=simple] #brand .asc{display:none}
-.lq[data-glass=simple] #brand>span{display:inline;font:600 15px var(--fb)}
-.lq[data-glass=simple] #brand svg{display:inline}
-.lq[data-glass=simple] :is(#boardTitle,#crumbs){font:600 15px var(--fb);letter-spacing:0;text-shadow:none}
-/* карточки */
-.lq[data-glass=simple] .card:not(.bare):not(.t-heading):not(.t-draw):not(.t-pin):not(.t-lens):not(.t-frame):not(.t-shape):not(.t-sticky){
-  background:rgba(255,255,255,.06)!important;border:1px solid rgba(255,255,255,.08)!important;border-radius:12px!important;
-  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:0 6px 20px -10px rgba(0,0,0,.6)!important}
-.lq[data-glass=simple] .card.tint:not(.t-sticky):not(.bare):not(.t-frame){background:color-mix(in srgb,var(--hue) 14%,rgba(255,255,255,.05))!important}
-.lq[data-glass=simple] .card.sel:not(.bare){box-shadow:0 0 0 2px var(--acc),0 6px 20px -10px rgba(0,0,0,.6)!important}
-.lq[data-glass=simple] .kind{font:500 11px/1 var(--fb);letter-spacing:0;text-transform:none;color:var(--mut)}
-.lq[data-glass=simple] :is(.t-sticky,.t-sticky.tint){background:var(--hue)!important;border:0!important;border-radius:10px!important;box-shadow:0 6px 18px -10px rgba(0,0,0,.6)!important}
-.lq[data-glass=simple] .t-sticky .txt{font:500 15px/1.4 var(--fb);color:#14161b}
-.lq[data-glass=simple] .t-heading .txt{font:700 30px/1.15 var(--fb)!important;letter-spacing:-.02em;text-transform:none;background:none;color:var(--tx);-webkit-text-fill-color:currentColor;filter:none}
-.lq[data-glass=simple] :is(.t-frame,.t-frame.tint){border:1px dashed rgba(255,255,255,.14)!important;border-radius:16px!important;background:rgba(255,255,255,.02)!important;box-shadow:none!important}
-.lq[data-glass=simple] :is(.t-progress .big,.dl-big,.tm){font:600 44px/1 var(--fb);letter-spacing:-.03em;background:none;color:var(--tx);-webkit-text-fill-color:currentColor}
-.lq[data-glass=simple] .bar{height:6px;background:rgba(255,255,255,.08);box-shadow:none}
-.lq[data-glass=simple] .fill{background:var(--acc)!important;box-shadow:none}
-.lq[data-glass=simple] :is(.kc){background:rgba(255,255,255,.035);border:0}
-.lq[data-glass=simple] .kt{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.06);box-shadow:none}
-.lq[data-glass=simple] #bload .p{background:none;color:var(--acc);-webkit-text-fill-color:currentColor}
-.gsel [data-k=simple] .pv{background:#111318}
-.gsel [data-k=simple] .pv:before{opacity:.35;filter:blur(10px)}
-.gsel [data-k=simple] .pv:after{background:rgba(255,255,255,.1);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.12);border-radius:6px}
+.storb,.stmeta{display:none}/* заголовки — глитч *//* скобки-уголки у картинок *//* ===== ПРОСТОЕ: обычная доска с матовым стеклом ===== *//* панели и окна *//* бренд и название — обычный текст *//* карточки */
 /* ===== v25: БЕТОН — этикетки на тёмном бетоне, тихий точечный рельеф ===== */
 [data-theme=liquid][data-glass=concrete]{--bg:#1f1f1e;--tx:#d9d6ce;--mut:#87847d;--line:rgba(255,255,255,.07);--line2:rgba(255,255,255,.12);--dot:rgba(0,0,0,0);
   --acc:#e2561d;--acc2:#cfcdc6;--bad:#e2561d;--warn:#e2961d;--ok:#9fae8a;--fd:"Archivo","Arial Narrow",sans-serif;--fb:"Space Grotesk","Segoe UI",system-ui,sans-serif;--fm:"Space Mono",ui-monospace,monospace;
@@ -1185,7 +985,7 @@ dialog .row .ibx{width:42px;height:42px;border-radius:14px}
 .lq[data-glass=concrete] body{font-family:var(--fb)}
 .lq[data-glass=concrete] #lqBg{background:#222221 var(--concrete,none) repeat;background-size:512px}
 .lq[data-glass=concrete] #lqBg i{display:none}
-.lq[data-glass=concrete] #lqBg:before{background:radial-gradient(ellipse at 50% 45%,transparent 35%,rgba(10,10,9,.72) 100%)}
+.lq[data-glass=concrete] #lqBg:before{background:radial-gradient(ellipse at 50% 45%,transparent 45%,rgba(10,10,9,.55) 100%)}
 .lq[data-glass=concrete] #lqBg:after{display:none}
 #skinBg{position:absolute;inset:0;width:100%;height:100%;display:none}
 .lq[data-glass=concrete] #skinBg{display:block}
@@ -1281,6 +1081,7 @@ dialog .row .ibx{width:42px;height:42px;border-radius:14px}
 .gsel [data-k=concrete] .pv{background:#262625 radial-gradient(circle,rgba(211,208,200,.35) .8px,#0000 1.2px) 0 0/7px 7px}
 .gsel [data-k=concrete] .pv:before{left:8px;top:5px;width:16px;height:34px;border-radius:0;background:#e2561d;filter:none}
 .gsel [data-k=concrete] .pv:after{left:28px;top:5px;right:auto;width:16px;bottom:5px;background:#d3d0c8;border-radius:0}
+.lq[data-glass=concrete] #cards>.card:is(.t-heading,.t-draw,.t-pin,.t-lens,.t-frame,.t-shape,.bare){outline:0}
 </style>
 </head>
 <body data-tool="select">
