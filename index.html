@@ -1083,11 +1083,11 @@ dialog .row .ibx{width:42px;height:42px;border-radius:14px}/* единый ст�
 .gsel [data-k=concrete] .pv:after{left:28px;top:5px;right:auto;width:16px;bottom:5px;background:#d3d0c8;border-radius:0}
 .lq[data-glass=concrete] #cards>.card:is(.t-heading,.t-draw,.t-pin,.t-lens,.t-frame,.t-shape,.bare){outline:0}
 /* ===== v28: СКЛАД — скотч, наклон, трафарет зон, штамп, «опасность»; объекты из tldraw ===== */
-.lq[data-glass=concrete] .card:not(.bare):not(.t-heading):not(.t-draw):not(.t-pin):not(.t-lens):not(.t-frame):not(.t-shape){overflow:visible;rotate:var(--tilt,0deg)}
+.lq[data-glass=concrete] .card:not(.bare):not(.t-heading):not(.t-draw):not(.t-pin):not(.t-lens):not(.t-frame):not(.t-shape){overflow:visible;rotate:none}
 .lq[data-glass=concrete] .card:not(.bare):not(.t-heading):not(.t-draw):not(.t-pin):not(.t-lens):not(.t-frame):not(.t-shape) :is(.bd,.imw){overflow:hidden}
 /* малярный скотч */
 .lq[data-glass=concrete] .card:not(.bare):not(.t-heading):not(.t-draw):not(.t-pin):not(.t-lens):not(.t-frame):not(.t-shape)>.hd:before,
-.lq[data-glass=concrete] #cards>.card.bare.t-image:after{content:'';position:absolute;left:calc(50% - 34px + var(--tx0,0px));top:-9px;width:68px;height:19px;rotate:var(--tape,-3deg);pointer-events:none;z-index:3;
+.lq[data-glass=concrete] #cards>.card.bare.t-image:after{content:'';position:absolute;left:calc(50% - 34px + var(--tx0,0px));top:-9px;width:68px;height:19px;rotate:0deg;pointer-events:none;z-index:3;
   background:linear-gradient(90deg,rgba(0,0,0,.07),transparent 12%,transparent 88%,rgba(0,0,0,.07)),repeating-linear-gradient(90deg,rgba(255,255,255,.05) 0 2px,transparent 2px 5px),rgba(205,196,170,.74);
   box-shadow:0 1px 2px rgba(0,0,0,.28)}
 /* номер обрезаем у края этикетки */
@@ -1124,13 +1124,24 @@ dialog .row .ibx{width:42px;height:42px;border-radius:14px}/* единый ст�
 .lq[data-glass=concrete] #cards>.card.t-shape{--tx:#d9d6ce;color:#d9d6ce}
 .lq[data-glass=concrete] #cards>.card.t-shape .txt{color:#d9d6ce}
 /* картинки из tldraw — фотографии на скотче */
-.lq[data-glass=concrete] #cards>.card.bare.t-image{rotate:var(--tilt,0deg);box-shadow:0 14px 26px -14px rgba(0,0,0,.85),0 2px 4px rgba(0,0,0,.35)!important;outline:6px solid #d3d0c8;outline-offset:-1px}
+.lq[data-glass=concrete] #cards>.card.bare.t-image{rotate:none;box-shadow:0 14px 26px -14px rgba(0,0,0,.85),0 2px 4px rgba(0,0,0,.35)!important;outline:6px solid #d3d0c8;outline-offset:-1px}
 .lq[data-glass=concrete] #cards>.card.bare.t-image .imw{filter:grayscale(.35) contrast(1.06) brightness(.95)}
 /* рисунки и стрелки — краской по бетону */
 .lq[data-glass=concrete] .t-draw .dpath{stroke-linecap:round;opacity:.92}
 .lq[data-glass=concrete] #links .clabel{font:400 10px "Space Mono",monospace;letter-spacing:.08em;fill:#d3d0c8;text-transform:uppercase}
 .lq[data-glass=concrete] #themeBtn{display:none}
-.lq[data-glass=concrete] #cards>.card:not(.bare):before{content:none!important;display:none!important}
+/* v30: ровно; номера с иероглифами в своей полосе внизу, без перекрытий; картинки без рамки */
+.lq[data-glass=concrete] #cards>.card:not(.bare):not(.t-heading):not(.t-draw):not(.t-pin):not(.t-lens):not(.t-frame):not(.t-shape):not(.t-image):before{content:attr(data-k) attr(data-n)!important;display:block;position:absolute;right:12px;bottom:6px;left:auto;top:auto;height:auto;overflow:visible;
+  font:900 18px/1 "Archivo","Yu Gothic","Hiragino Sans","Noto Sans JP",sans-serif!important;letter-spacing:-.01em;opacity:.5!important;pointer-events:none}
+.lq[data-glass=concrete] #cards>.card:not(.bare):not(.t-heading):not(.t-draw):not(.t-pin):not(.t-lens):not(.t-frame):not(.t-shape):not(.t-image){padding-bottom:26px!important;box-sizing:border-box}
+.lq[data-glass=concrete] #cards>.card:not(.bare):not(.t-heading):not(.t-draw):not(.t-pin):not(.t-lens):not(.t-frame):not(.t-shape):not(.t-image)>.ft{padding-bottom:4px}
+.lq[data-glass=concrete] #cards>.card:not(.bare):not(.t-heading):not(.t-draw):not(.t-pin):not(.t-lens):not(.t-frame):not(.t-shape):not(.t-image):after{bottom:9px}
+.lq[data-glass=concrete] #cards>.card[data-prio]:not([data-prio=nope]):not(.bare):not(.t-image):before{bottom:16px}
+.lq[data-glass=concrete] #cards>.card[data-prio]:not([data-prio=nope]):not(.bare):not(.t-image):after{bottom:19px}
+.lq[data-glass=concrete] #cards>.card[data-prio]:not([data-prio=nope]):not(.bare):not(.t-image){padding-bottom:36px!important}
+.lq[data-glass=concrete] #cards>.card[data-done]:not(.bare)>.bd:after{bottom:6px}
+.lq[data-glass=concrete] #cards>.card.bare.t-image{outline:0!important;box-shadow:none!important}
+.lq[data-glass=concrete] #cards>.card.bare.t-image:after{content:none!important}
 </style>
 </head>
 <body data-tool="select">

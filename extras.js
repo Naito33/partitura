@@ -1503,7 +1503,7 @@ new MutationObserver(()=>{const c=$('#cards');if(c.classList.contains('loading')
 /* ================= v25: БЕТОН — этикетки на тёмном бетоне, тихий точечный рельеф ================= */
 const skHash=s=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h>>>0};
 /* номер этикетки и цвет — стабильно от id карточки */
-function skTag(el){const id=el.dataset?.id;if(!id||el.dataset.n)return;const x=skHash(id);el.dataset.n=String(x%1000).padStart(3,'0');el.dataset.v=String((x>>>10)%4)}
+function skTag(el){const id=el.dataset?.id;if(!id||el.dataset.n)return;const x=skHash(id);el.dataset.n=String(x%1000).padStart(3,'0');el.dataset.v=String((x>>>10)%4);const K='倉区番検急済改第棚荷';el.dataset.k=(x>>>14)%3===0?K[(x>>>16)%K.length]+' ':''}
 new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.nodeType===1&&n.classList.contains('card'))skTag(n)}).observe($('#cards'),{childList:true});
 document.querySelectorAll('#cards>.card').forEach(skTag);
 const skH=(x,y)=>{let h=Math.imul(x,374761393)+Math.imul(y,668265263)|0;h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296};
