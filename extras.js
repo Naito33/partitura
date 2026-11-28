@@ -1792,6 +1792,78 @@ CMDS.live='live — состояние совместной работы и пе
   if(!cfg.token){cliPrint('синхронизация не настроена','e');return}if(!liveOn()){cliPrint('живая работа выключена в настройках','e');return}
   const ps=[...RT.peers.values()];cliPrint('канал: '+(RT.on?'подключён':'нет'),RT.on?'a':'e');cliPrint('участники: '+(ps.length?ps.map(p=>(p.name||'гость')+(p.dc?.readyState==='open'?' ✓':' …')).join(', '):'никого'),ps.length?'a':'m');
   cliPrint('переподключаюсь…','m');rtStop();setTimeout(rtStart,300)}}
+
+/* ================= v43: слияние одновременных правок ================= */
+/* Раньше карточка целиком бралась у того, кто сохранил позже, и правки второго пропадали.
+   Теперь сливаем по полям, по строкам чек-листа, по задачам и колонкам канбана и по строкам текста. */
+const CM_SKIP=new Set(['id','at','ft','by']);
+const cmJ=v=>JSON.stringify(v??null);
+const cmClone=v=>v==null?v:JSON.parse(JSON.stringify(v));
+const CM_SNAP=new WeakMap(),CM_BASE=new Map();
+const cmKey=(bid,id)=>bid+'|'+id;
+function cmSnap(it){const s={};for(const k of Object.keys(it))if(!CM_SKIP.has(k))s[k]=cmJ(it[k]);CM_SNAP.set(it,s)}
+function cmSetBase(bid,it){if(it&&it.id)CM_BASE.set(cmKey(bid,it.id),cmClone(it))}
+/* какие поля изменились — отмечаем время поля */
+{const _st=stamp;stamp=function(it,...a){const prev=CM_SNAP.get(it);if(prev){const t=now();const keys=new Set([...Object.keys(it),...Object.keys(prev)]);
+    for(const k of keys){if(CM_SKIP.has(k))continue;if(cmJ(it[k])!==(prev[k]??'null'))(it.ft??={})[k]=t}}
+  const r=_st.call(this,it,...a);cmSnap(it);return r}}
+function cmSnapBoard(){const b=board();if(!b)return;for(const it of Object.values(b.items))if(it&&!CM_SNAP.has(it)){cmSnap(it);if(!CM_BASE.has(cmKey(b.id,it.id)))cmSetBase(b.id,it)}}
+{const _pa=paintAll;paintAll=function(){_pa();cmSnapBoard()}}
+/* текст: три версии, сливаем по строкам */
+const CM_SPLIT=/(<br\s*\/?>|<\/div>|<\/li>|<\/p>|\n)/i;
+function cmText(base,mine,theirs,mineNewer){if(mine===theirs)return mine;if(base==null)return mineNewer?mine:theirs;if(mine===base)return theirs;if(theirs===base)return mine;
+  const sp=s=>String(s).split(CM_SPLIT);const B=sp(base),M=sp(mine),T=sp(theirs);
+  if(M.length===B.length&&T.length===B.length)return B.map((b,i)=>M[i]===b?T[i]:T[i]===b?M[i]:mineNewer?M[i]:T[i]).join('');
+  /* строки добавлены в разных местах: общее начало и конец, середины склеиваем */
+  let p=0;while(p<B.length&&M[p]===B[p]&&T[p]===B[p])p++;let s=0;while(s<B.length-p&&M[M.length-1-s]===B[B.length-1-s]&&T[T.length-1-s]===B[B.length-1-s])s++;
+  const bm=B.slice(p,B.length-s).join(''),mm=M.slice(p,M.length-s).join(''),tm=T.slice(p,T.length-s).join('');
+  const mid=mm===bm?tm:tm===bm?mm:(mineNewer?mm+tm:tm+mm);return M.slice(0,p).join('')+mid+M.slice(M.length-s).join('')}
+/* списки с id: строки чек-листа, задачи, колонки */
+function cmList(base,mine,theirs,mineNewer,sub){mine=mine||[];theirs=theirs||[];const bm=new Map((base||[]).map(x=>[x.id,x])),mm=new Map(mine.map(x=>[x.id,x])),tm=new Map(theirs.map(x=>[x.id,x]));
+  const out=[],seen=new Set();const one=(m,t)=>{const bb=bm.get(m.id);if(cmJ(m)===cmJ(t))return m;const r={};for(const k of new Set([...Object.keys(m),...Object.keys(t)])){
+      if(sub&&k===sub){r[k]=cmList(bb?.[k],m[k],t[k],mineNewer);continue}const bv=bb?.[k],mv=m[k],tv=t[k];
+      r[k]=cmJ(mv)===cmJ(tv)?mv:bb&&cmJ(mv)===cmJ(bv)?tv:bb&&cmJ(tv)===cmJ(bv)?mv:typeof mv==='string'&&typeof tv==='string'?cmText(bv,mv,tv,mineNewer):mineNewer?mv:tv;if(r[k]===undefined)delete r[k]}return r};
+  const keep=(x,other)=>{if(other)return true;if(!bm.has(x.id))return true;/* был в базе, у другого удалён */return false};
+  /* порядок берём у того, кто правил позже; чужие новые строки вставляем на их место */
+  const [A,Bm,Am]=mineNewer?[mine,tm,mm]:[theirs,mm,tm];const Bl=mineNewer?theirs:mine;
+  for(const x of A){if(seen.has(x.id))continue;const o=Bm.get(x.id);if(!keep(x,o))continue;seen.add(x.id);out.push(o?(mineNewer?one(x,o):one(o,x)):x)}
+  Bl.forEach((x,i)=>{if(seen.has(x.id))return;if(!keep(x,Am.get(x.id)))return;seen.add(x.id);const prev=Bl[i-1];const at=prev?out.findIndex(y=>y.id===prev.id):-1;out.splice(at+1,0,x)});
+  return out}
+function cmMerge(li,ri,bid){if(!li)return cmClone(ri);if(!ri)return li;if(cmJ(li)===cmJ(ri))return li;
+  const base=CM_BASE.get(cmKey(bid,li.id)),lf=li.ft||{},rf=ri.ft||{},la=li.at||0,ra=ri.at||0;const r={id:li.id};
+  for(const k of new Set([...Object.keys(li),...Object.keys(ri)])){if(CM_SKIP.has(k))continue;const lv=li[k],rv=ri[k];
+    if(cmJ(lv)===cmJ(rv)){if(lv!==undefined)r[k]=lv;continue}
+    const lt=lf[k]??(k in li?la:0),rt=rf[k]??(k in ri?ra:0),mineNewer=lt>=rt;let v;
+    if(base&&cmJ(base[k])===cmJ(lv))v=rv;else if(base&&cmJ(base[k])===cmJ(rv))v=lv;
+    else if(k==='rows')v=cmList(base?.rows,lv,rv,mineNewer);
+    else if(k==='cols'){v=cmList(base?.cols,lv,rv,mineNewer,'tasks');const s=new Set();for(const c of v)c.tasks=(c.tasks||[]).filter(t=>!s.has(t.id)&&s.add(t.id))}
+    else if(typeof lv==='string'&&typeof rv==='string'&&['html','text','title','cap','label'].includes(k))v=cmText(base?.[k],lv,rv,mineNewer);
+    else v=mineNewer?lv:rv;if(v!==undefined)r[k]=v}
+  r.at=Math.max(la,ra);const ft={...lf};for(const[k,t]of Object.entries(rf))ft[k]=Math.max(ft[k]||0,t);if(Object.keys(ft).length)r.ft=ft;const by=ra>la?ri.by:li.by;if(by)r.by=by;return r}
+/* применить слияние к доске; true — если что-то поменялось */
+function cmMergeInto(items,k,ri,bid){const li=items[k];const m=cmMerge(li,ri,bid);let changed=false;
+  if(!li){items[k]=m;changed=true}else if(cmJ(li)!==cmJ(m)){for(const x of Object.keys(li))delete li[x];Object.assign(li,m);changed=true}
+  cmSetBase(bid,items[k]);if(changed)cmSnap(items[k]);return changed}
+/* после отправки своих правок другу или на GitHub это и есть общая версия */
+{const _f=rtFlush;rtFlush=function(){for(const[bid,id]of RT.q.values()){const it=boards[bid]?.items[id];if(it)cmSetBase(bid,it)}return _f.apply(this,arguments)}}
+{const _sb=syncBoard;syncBoard=async function(id,...a){const r=await _sb.call(this,id,...a);const b=boards[id];if(b&&meta.pushed[id]===(b.rev||0))for(const it of Object.values(b.items))cmSetBase(id,it);return r}}
+/* живые правки от друга — через слияние */
+{const _rd=rtData;rtData=function(pid,p,m){
+  if(m.t==='items'){const b=boards[m.b];if(!b)return;const ch=[];for(const ri of m.items)if(cmMergeInto(b.items,ri.id,ri,b.id))ch.push(ri.id);if(!ch.length)return;persist(b);
+    if(m.b===cur){const ae=document.activeElement?.closest?.('.card');refreshItems(ch);for(const id of ch){const el=elOf(id);if(el&&el===ae&&el.dataset.stale){cmRefreshEditing(el,b.items[id])}}}return}
+  if(m.t==='typing'){if(m.b===cur)cmTyping(m.id,p.name||m.name);return}
+  return _rd.call(this,pid,p,m)}}
+/* если я печатаю в карточке, которую друг тоже поменял — обновляю текст, не сбивая курсор, когда это безопасно */
+function cmRefreshEditing(el,it){const ed=el.querySelector('[contenteditable]:focus');if(!ed)return;const v=ed.contentEditable==='true'?it.html:it.text;if(v==null)return;
+  const cur_=ed.contentEditable==='true'?ed.innerHTML:ed.textContent;if(cur_===v)return;const sel=getSelection();let off=0;try{const r=sel.getRangeAt(0);const pre=r.cloneRange();pre.selectNodeContents(ed);pre.setEnd(r.endContainer,r.endOffset);off=pre.toString().length}catch{}
+  if(ed.contentEditable==='true')ed.innerHTML=clean(v);else ed.textContent=v;delete el.dataset.stale;
+  const w=document.createTreeWalker(ed,NodeFilter.SHOW_TEXT);let n,left=off;while((n=w.nextNode())){if(left<=n.length){const r=document.createRange();r.setStart(n,left);r.collapse(true);sel.removeAllRanges();sel.addRange(r);break}left-=n.length}}
+/* «друг печатает» */
+let cmTypT=0;
+document.addEventListener('input',e=>{if(!RT.peers.size)return;const card=e.target.closest?.('#cards .card');if(!card)return;const t=now();if(t-cmTypT<900)return;cmTypT=t;rtBroadcast({t:'typing',b:cur,id:card.dataset.id,name:me()})},true);
+function cmTyping(id,name){const el=elOf(id);if(!el)return;const col=`hsl(${hashHue((name||'?').toLowerCase())} 70% 55%)`;el.style.setProperty('--who',col);el.classList.add('rtyping');
+  let tag=el.querySelector(':scope>.rtyp');if(!tag){tag=h('span',{className:'rtyp'});el.append(tag)}tag.textContent=(name||'Гость')+' печатает…';tag.style.background=col;
+  clearTimeout(el._typT);el._typT=setTimeout(()=>{el.classList.remove('rtyping');tag.remove()},2600)}
 /* ================= запуск ================= */
 (async()=>{setTheme(localStorage.theme||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'));buildDock();setTool('select');
   for(const b of await idb.all('boards'))boards[b.id]=b;

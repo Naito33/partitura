@@ -1184,6 +1184,9 @@ body.ro #cards :is(input,textarea,select,button.cb):disabled{opacity:1;cursor:de
 .t-video .vt input{flex:1;min-width:0;background:none;border:0;padding:0;font:600 13px var(--fb);color:var(--tx)}
 .t-video .vt .loc{color:var(--orn,#e2561d);white-space:nowrap}
 .t-video .vmiss{display:grid;place-items:center;aspect-ratio:16/9;font:400 11px "Space Mono",monospace;color:var(--mut);text-align:center;padding:12px}
+/* v43: друг печатает */
+#cards>.card.rtyping{outline:2px dashed var(--who)!important;outline-offset:4px}
+.card>.rtyp{position:absolute;right:0;bottom:calc(100% + 8px);z-index:6;padding:2px 8px;border-radius:2px;color:#111;font:700 10px/1.5 "Space Mono",monospace;letter-spacing:.06em;white-space:nowrap;pointer-events:none}
 </style>
 </head>
 <body data-tool="select">
@@ -1263,7 +1266,7 @@ body.ro #cards :is(input,textarea,select,button.cb):disabled{opacity:1;cursor:de
 <input type="file" id="importPick" accept=".json,.tldr,application/json" hidden>
 <div id="toast" class="glass"></div>
 <div id="tip"></div>
-<script src="app.js?v=42"></script>
-<script src="extras.js?v=42"></script>
+<script src="app.js?v=43"></script>
+<script src="extras.js?v=43"></script>
 </body>
 </html>

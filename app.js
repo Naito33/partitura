@@ -780,7 +780,7 @@ function mergeBoard(local,remote){if(!local)return{...remote,items:{...remote.it
   if((remote.titleAt||0)>(local.titleAt||0)){local.title=remote.title;local.titleAt=remote.titleAt}
   if((remote.delAt||0)>(local.delAt||0)){local.deleted=remote.deleted;local.delAt=remote.delAt}
   if((remote.parentAt||0)>(local.parentAt||0)){if(remote.parent)local.parent=remote.parent;else delete local.parent;local.parentAt=remote.parentAt;if(remote.order!=null)local.order=remote.order;else delete local.order}
-  for(const[k,ri]of Object.entries(remote.items||{})){const li=local.items[k];if(!li||(ri.at||0)>(li.at||0)){if(li){for(const x of Object.keys(li))delete li[x];Object.assign(li,ri)}else local.items[k]=ri}}return local}
+  for(const[k,ri]of Object.entries(remote.items||{})){if(typeof cmMergeInto==='function'){cmMergeInto(local.items,k,ri,local.id);continue}const li=local.items[k];if(!li||(ri.at||0)>(li.at||0)){if(li){for(const x of Object.keys(li))delete li[x];Object.assign(li,ri)}else local.items[k]=ri}}return local}
 function sameAs(b,rb){if(b.title!==rb.title||(b.titleAt||0)!==(rb.titleAt||0)||(b.delAt||0)!==(rb.delAt||0))return false;
   const a=Object.keys(b.items),r=rb.items||{};if(a.length!==Object.keys(r).length)return false;return a.every(k=>r[k]&&(r[k].at||0)===(b.items[k].at||0))}
 function gh(path,{raw,headers,...opt}={}){return fetch(`https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${path}`,
