@@ -1883,6 +1883,19 @@ function pinFollow(c,el){const ps=pinIdx.get(c.id);if(!ps)return;const{w,h}=pinB
 {const _pa=paintAll;paintAll=function(){pinReindex();return _pa.apply(this,arguments)}}
 {const _ob=openBoard;openBoard=function(...a){const r=_ob.apply(this,a);pinReindex();return r}}
 pinReindex();
+
+/* ================= v47: совместная работа сама восстанавливается ================= */
+RT.log=[];const rtNote=t=>{RT.log.push(new Date().toLocaleTimeString('ru',{hour12:false})+' '+t);RT.log=RT.log.slice(-12)};
+{const _d=rtDrop;rtDrop=function(pid,...a){const p=RT.peers.get(pid);if(p){rtNote('связь с '+(p.name||'участником')+' прервалась ('+(p.pc?.connectionState||'?')+(p.pc?.iceConnectionState==='failed'?', сеть не пропускает прямое соединение':'')+')');setTimeout(()=>{if(RT.on)rtHello()},1500)}return _d.call(this,pid,...a)}}
+{const _w=rtWire;rtWire=function(pid,p,dc,...a){const r=_w.call(this,pid,p,dc,...a);dc.addEventListener('open',()=>rtNote('на связи: '+(p.name||'участник')));
+  p.pc.addEventListener('iceconnectionstatechange',()=>{if(p.pc.iceConnectionState==='failed')rtNote('прямое соединение не удалось — сеть одного из вас блокирует P2P')});return r}}
+/* раз в 15 секунд: если никого нет — снова «здороваемся»; если канал знакомств упал — поднимаем заново */
+setInterval(()=>{if(!cfg.token||!liveOn()||document.visibilityState!=='visible')return;
+  if(!RT.on&&!RT.starting){rtStart();return}if(RT.es&&RT.es.readyState===2){rtNote('канал знакомств переподключён');rtStop();rtStart();return}
+  if(!openPeers().length)rtHello()},15000);
+/* фоновая вкладка тоже отвечает на «привет», чтобы второй мог подключиться */
+{const _h=rtHello;rtHello=function(reply){if(!RT.on)return;if(document.visibilityState!=='visible'&&!reply)return;rtPost({t:'hello',name:me(),reply})}}
+{const _run=cliRun;cliRun=function(line){if(line.trim().toLowerCase()!=='live')return _run(line);const r=_run(line);if(RT.log.length){cliPrint('журнал:','m');for(const l of RT.log)cliPrint('  '+l)}return r}}
 /* ================= запуск ================= */
 (async()=>{setTheme(localStorage.theme||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'));buildDock();setTool('select');
   for(const b of await idb.all('boards'))boards[b.id]=b;
