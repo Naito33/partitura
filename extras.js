@@ -1765,6 +1765,23 @@ document.addEventListener('contextmenu',e=>{const ed=e.target.closest?.('#cards 
   items.push({icon:'copy',label:'Копировать',sub:'Ctrl+C',fn:()=>run('copy')},{icon:'copy',label:'Вырезать',sub:'Ctrl+X',fn:()=>run('cut')});
   if(it&&TXT_T.has(it.type))items.push('-',{icon:'text',label:rich?'Шрифт и размер всей карточки…':'Шрифт, размер и стиль карточки…',sub:rich?'':'В этой карточке оформление общее для всего текста',fn:()=>{setSel([it.id]);textPop(card,[it])}});
   menu(e.clientX,e.clientY,items)},true);
+
+/* ================= v40: видео ================= */
+const VID_MAX=45e6;
+const isVideoFile=f=>!!f&&(f.type?.startsWith('video/')||/\.(mp4|m4v|webm|mov|ogv|mkv)$/i.test(f.name||''));
+async function addVideoFile(f,x,y){try{toast('Добавляю видео…');
+  const ext=((f.name||'').match(/\.(mp4|m4v|webm|mov|ogv|mkv)$/i)?.[1]||(f.type.split('/')[1]||'mp4')).toLowerCase().replace('quicktime','mov');
+  const hash=hex(await crypto.subtle.digest('SHA-256',await f.arrayBuffer())).slice(0,32)+'.'+ext;await idb.put('images',hash,new Blob([f],{type:f.type||mimeOf(hash)}));
+  const ar=await new Promise(r=>{const v=document.createElement('video');v.preload='metadata';v.muted=true;v.onloadedmetadata=()=>{r(v.videoHeight&&v.videoWidth?v.videoHeight/v.videoWidth:9/16);URL.revokeObjectURL(v.src)};v.onerror=()=>r(9/16);v.src=URL.createObjectURL(f)});
+  const local=f.size>VID_MAX;const w=ar>1.2?280:420;if(x==null)[x,y]=spotNear(w);
+  const it=addItem({type:'video',img:hash,ar,w,title:(f.name||'видео').replace(/\.[^.]+$/,''),...(local?{local:true}:{}),noFocus:true},x,y);sfx('shutter');
+  if(local)toast('Видео больше 45 МБ — оно останется только на этом устройстве, соавторы его не увидят');return it}
+  catch(err){console.error(err);toast('Не удалось добавить видео')}}
+function fillVideo(it,el,bd){const wrap=h('div',{className:'vw'});const v=h('video',{controls:true,preload:'metadata',playsInline:true});
+  v.addEventListener('pointerdown',e=>e.stopPropagation());v.addEventListener('play',()=>{for(const o of document.querySelectorAll('#cards video'))if(o!==v)o.pause()});
+  imgURL(it.img).then(u=>{if(u){v.src=u;if(it.t)v.currentTime=it.t}else wrap.replaceChildren(h('div',{className:'vmiss',style:`aspect-ratio:${1/(it.ar||.5625)}`},it.local?'Видео хранится только на устройстве, где его добавили':'Видео ещё загружается с GitHub…'))});
+  wrap.append(v);const ttl=h('input',{value:it.title||'',placeholder:'Название',oninput:e=>edit(it,{title:e.target.value})});
+  bd.append(wrap,h('div',{className:'vt'},ttl,it.local?h('span',{className:'loc',title:'Больше 45 МБ — не отправляется в репозиторий'},'только здесь'):null))}
 /* ================= запуск ================= */
 (async()=>{setTheme(localStorage.theme||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'));buildDock();setTool('select');
   for(const b of await idb.all('boards'))boards[b.id]=b;

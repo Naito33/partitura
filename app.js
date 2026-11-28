@@ -225,7 +225,7 @@ const TYPES={
  image:{name:'Референс',icon:'image',w:300},link:{name:'Ссылка',icon:'link',w:290},palette:{name:'Палитра',icon:'palette',w:340},
  heading:{name:'Заголовок',icon:'heading',w:440},frame:{name:'Раздел',icon:'frame',w:720,h:480},timer:{name:'Таймер',icon:'timer',w:260},
  shape:{name:'Фигура',icon:'shapes',w:180,h:100},chart:{name:'Диаграмма',icon:'chart',w:360},gantt:{name:'Таймлайн задач',icon:'gantt',w:720},
- audio:{name:'Музыка',icon:'music',w:340},lens:{name:'Лупа',icon:'search',w:260},button:{name:'Кнопка-ссылка',icon:'btn',w:220},
+ audio:{name:'Музыка',icon:'music',w:340},video:{name:'Видео',icon:'play',w:420},lens:{name:'Лупа',icon:'search',w:260},button:{name:'Кнопка-ссылка',icon:'btn',w:220},
  embed:{name:'Приложение',icon:'apps',w:420,h:320},draw:{name:'Рисунок',icon:'pen'},pin:{name:'Пин',icon:'pin',w:28}};
 const kcols=()=>[{id:uid(),title:'Надо сделать',tasks:[]},{id:uid(),title:'В работе',tasks:[]},{id:uid(),title:'Готово',tasks:[]}];
 function defaults(t){return{note:{html:''},sticky:{text:'',c:1},todo:{title:'',rows:[{id:uid(),text:'',done:false}]},kanban:{title:'',cols:kcols()},
@@ -247,7 +247,7 @@ function allTasks(b){const out=[];for(const it of live(b)){
   return out}
 function itemText(it){switch(it.type){case'note':return strip(it.html);case'sticky':case'heading':case'_cmt':return it.text||'';
   case'todo':return[it.title,...(it.rows||[]).map(r=>(r.done?'[x] ':'[ ] ')+r.text)].filter(Boolean).join(' · ');case'kanban':return[it.title,...(it.cols||[]).flatMap(c=>c.tasks.map(t=>t.text))].filter(Boolean).join(' · ');
-  case'link':case'embed':return(it.label||'')+' '+(it.url||'');case'image':return it.cap||'';case'palette':return(it.title||'')+' '+(it.colors||[]).join(' ');default:return it.title||''}}
+  case'link':case'embed':return(it.label||'')+' '+(it.url||'');case'image':return it.cap||'';case'video':return it.title||'';case'palette':return(it.title||'')+' '+(it.colors||[]).join(' ');default:return it.title||''}}
 const cardLabel=it=>(TYPES[it.type]?.name||'')+(itemText(it)?': '+itemText(it).slice(0,60):'');
 
 /* ================= отрисовка карточек ================= */
@@ -347,6 +347,7 @@ function fillBody(it,el,bd){bd.textContent='';const refill=()=>{fillBody(it,el,b
   case'timer':fillTimer(it,el,bd,refill);break;
   case'embed':fillEmbed(it,el,bd);break;
   case'audio':fillAudio(it,el,bd);break;
+  case'video':fillVideo(it,el,bd);break;
   case'shape':fillShape(it,el,bd,refill);break;
   case'chart':fillChart(it,el,bd,refill);break;
   case'gantt':fillGantt(it,el,bd);break;
@@ -375,7 +376,7 @@ function cardDown(e,id,el){const it=board()?.items[id];if(e.button===1){e.preven
   if(e.shiftKey){e.preventDefault();toggleSel(id);return}
   if(it.type==='button'&&tool==='select'){e.preventDefault();if(!selSet.has(id))setSel([id]);startMove(e,()=>it.link?followLink(it.link):linkPop(el,[it]));return}
   const was=selSet.has(id)&&selSet.size===1;if(!selSet.has(id))setSel([id]);
-  const t=e.target,inter=t.closest('button,input,select,textarea,a,label,[contenteditable],iframe,.hdl');
+  const t=e.target,inter=t.closest('button,input,select,textarea,a,label,[contenteditable],iframe,video,.hdl');
   if(inter&&getComputedStyle(inter).pointerEvents!=='none'&&!(was===false&&inter.matches('[contenteditable],input.ttl,input.cap,input.url')))return;
   if(was&&t.closest('.txt,.rt'))return;
   e.preventDefault();document.activeElement?.blur?.();startMove(e)}
@@ -713,21 +714,22 @@ async function storeImage(file){const bmp=await createImageBitmap(file);let w=bm
 async function addImageFile(file,x,y){try{const d=await storeImage(file);return addItem({type:'image',cap:'',...d,bare:localStorage.imgPlate!=='1',noFocus:true},x,y)}catch(err){console.error(err);toast('Не удалось добавить картинку')}}
 async function addImageURL(url,x,y){try{const r=await fetch(url,{mode:'cors'});if(!r.ok)throw 0;return await addImageFile(await r.blob(),x,y)}
   catch{const im=new Image();im.src=url;try{await im.decode()}catch{return null}return addItem({type:'image',src:url,ar:im.naturalHeight/im.naturalWidth||1,w:300,noFocus:true},x,y)}}
-const MIME={webp:'image/webp',jpg:'image/jpeg',mp3:'audio/mpeg',m4a:'audio/mp4',ogg:'audio/ogg',wav:'audio/wav',flac:'audio/flac',aac:'audio/aac'};
+const MIME={webp:'image/webp',jpg:'image/jpeg',mp3:'audio/mpeg',m4a:'audio/mp4',ogg:'audio/ogg',wav:'audio/wav',flac:'audio/flac',aac:'audio/aac',mp4:'video/mp4',m4v:'video/mp4',webm:'video/webm',mov:'video/quicktime',ogv:'video/ogg',mkv:'video/x-matroska'};
 const mimeOf=n=>MIME[n.split('.').pop().toLowerCase()]||'application/octet-stream';
 const urlCache={};
 async function imgURL(hash){if(!hash)return null;if(urlCache[hash])return urlCache[hash];let blob=await idb.get('images',hash);
   if(!blob&&cfg.token){try{const r=await gh('images/'+hash,{raw:true});if(r.ok){blob=new Blob([await r.blob()],{type:mimeOf(hash)});await idb.put('images',hash,blob);meta.uploaded[hash]=1;saveMeta()}}catch{}}
   return blob?(urlCache[hash]=URL.createObjectURL(blob)):null}
-$('#filePick').onchange=async e=>{const files=[...e.target.files];e.target.value='';let p=pickAt;pickAt=null;for(const f of files){await addImageFile(f,p?.x,p?.y);if(p)p={x:p.x+30,y:p.y+30}}};
+$('#filePick').onchange=async e=>{const files=[...e.target.files];e.target.value='';let p=pickAt;pickAt=null;for(const f of files){if(isVideoFile(f))await addVideoFile(f,p?.x,p?.y);else await addImageFile(f,p?.x,p?.y);if(p)p={x:p.x+30,y:p.y+30}}};
 function addOfType(t,at){const x=at?.x,y=at?.y;
-  if(t==='image'){pickAt=at;$('#filePick').click();return}
+  if(t==='image'||t==='video'){pickAt=at;$('#filePick').click();return}
   if(t==='link'){const u=prompt('Адрес ссылки:','https://');if(!u||u==='https://')return;embedOrLink(u.trim(),x,y);return}
   if(t==='text'){addItem({type:'note',bare:true,fs:22,w:320,html:''},x,y);return}
   if(t==='button'){addButton(at);return}
   addItem({type:t},x,y)}
 const isEditing=()=>{const a=document.activeElement;return a&&(a.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))};
-document.addEventListener('paste',e=>{if(!cur||document.querySelector('dialog[open]'))return;const cd=e.clipboardData;const files=[...(cd?.files||[])].filter(f=>f.type.startsWith('image/'));
+document.addEventListener('paste',e=>{if(!cur||document.querySelector('dialog[open]'))return;const cd=e.clipboardData;const vids=[...(cd?.files||[])].filter(isVideoFile);if(vids.length&&!isEditing()){e.preventDefault();vids.forEach(f=>addVideoFile(f));return}
+  const files=[...(cd?.files||[])].filter(f=>f.type.startsWith('image/'));
   if(files.length){e.preventDefault();files.forEach(f=>addImageFile(f));return}
   const t=(cd?.getData('text/plain')||'').trim();
   if(t.startsWith('BOARDS1:')&&!isEditing()){e.preventDefault();try{const list=JSON.parse(t.slice(8));const c=center(),r=bounds(list.filter(i=>i.x!=null).map(i=>({...i,id:'_'})));insertClones(cloneItems(list,Math.round(c.x-r.x-r.w/2),Math.round(c.y-r.y-r.h/2)))}catch{}return}
@@ -738,7 +740,7 @@ document.addEventListener('copy',e=>{if(isEditing()||!selSet.size)return;const B
 document.addEventListener('cut',e=>{if(isEditing()||!selSet.size)return;const B=board();const its=selItems();const ids=new Set(its.map(i=>i.id));
   e.clipboardData.setData('text/plain','BOARDS1:'+JSON.stringify([...its,...hidden(B,'_conn').filter(c=>ids.has(c.from)&&ids.has(c.to))]));e.preventDefault();deleteSel()});
 vp.addEventListener('dragover',e=>e.preventDefault());
-vp.addEventListener('drop',e=>{e.preventDefault();if(!cur)return;let p=toWorld(e.clientX,e.clientY);const dt=e.dataTransfer;const au=[...dt.files].filter(f=>f.type.startsWith('audio/')||/\.(mp3|m4a|ogg|wav|flac|aac)$/i.test(f.name));if(au.length){au.forEach((f,i)=>addAudioFile(f,p.x+i*30,p.y+i*30));return}const files=[...dt.files].filter(f=>f.type.startsWith('image/'));
+vp.addEventListener('drop',e=>{e.preventDefault();if(!cur)return;let p=toWorld(e.clientX,e.clientY);const dt=e.dataTransfer;const vs=[...dt.files].filter(isVideoFile);if(vs.length){(async()=>{for(const f of vs){await addVideoFile(f,p.x,p.y);p={x:p.x+30,y:p.y+30}}})();return}const au=[...dt.files].filter(f=>f.type.startsWith('audio/')||/\.(mp3|m4a|ogg|wav|flac|aac)$/i.test(f.name));if(au.length){au.forEach((f,i)=>addAudioFile(f,p.x+i*30,p.y+i*30));return}const files=[...dt.files].filter(f=>f.type.startsWith('image/'));
   if(files.length){(async()=>{for(const f of files){await addImageFile(f,p.x,p.y);p={x:p.x+30,y:p.y+30}}})();return}
   const html=dt.getData('text/html');const src=html&&new DOMParser().parseFromString(html,'text/html').querySelector('img')?.src;if(src&&/^https?:/.test(src)){addImageURL(src,p.x,p.y);return}
   if(files.length===0&&dt.files.length){const f=dt.files[0];if(/\.tldr$/i.test(f.name)){f.text().then(t=>importTldraw(JSON.parse(t),f.name.replace(/\.tldr$/i,'')));return}}
@@ -807,7 +809,7 @@ async function syncBoard(id,rsha,retry=0){let changed=false,b=boards[id],need;
     if((r.status===409||r.status===422)&&retry<3){const g=await gh(`boards/${id}.json`);const sha=g.ok?(await g.json()).sha:undefined;return(await syncBoard(id,sha,retry+1))||changed}
     if(!r.ok)throw new Error('сохранение '+r.status);meta.sha[id]=(await r.json()).content.sha;meta.pushed[id]=rev;saveMeta();lastPush=now()}
   return changed}
-async function uploadImages(b){for(const it of Object.values(b.items)){if((it.type!=='image'&&it.type!=='audio')||it.del||!it.img||meta.uploaded[it.img])continue;
+async function uploadImages(b){for(const it of Object.values(b.items)){if((it.type!=='image'&&it.type!=='audio'&&it.type!=='video')||it.del||!it.img||it.local||meta.uploaded[it.img])continue;
   const blob=await idb.get('images',it.img);if(!blob)continue;
   const r=await gh('images/'+it.img,{method:'PUT',body:JSON.stringify({message:'image',content:b64(new Uint8Array(await blob.arrayBuffer()))})});
   if(r.ok||r.status===422){meta.uploaded[it.img]=1;saveMeta()}else throw new Error('загрузка картинки '+r.status)}}
