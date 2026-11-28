@@ -341,7 +341,7 @@ function fillBody(it,el,bd){bd.textContent='';const refill=()=>{fillBody(it,el,b
   case'todo':{it.rows??=[];const ul=h('ul',{className:'rows'});
     const focusRow=i=>{const r=bd.querySelectorAll('.rt')[i];if(r){r.focus();placeEnd(r)}};
     const addRow=i=>{edit(it,()=>it.rows.splice(i,0,{id:uid(),text:'',done:false}));refill();focusRow(i)};
-    it.rows.forEach((r,i)=>{const li=h('li',{className:r.done?'done':''});
+    it.rows.forEach((r,i)=>{const li=h('li',{className:r.done?'done':'','data-rid':r.id});
       li.append(h('input',{type:'checkbox',checked:!!r.done,onchange:e=>{const on=e.target.checked;edit(it,()=>r.done=on);li.classList.toggle('done',on);if(on)burst(e.target);paintProgress();scheduleDraw()}}),
         editableLine(r.text,v=>edit(it,()=>r.text=v),(e,t)=>{if(e.key==='Enter'){e.preventDefault();addRow(i+1)}
           else if(e.key==='Backspace'&&!t.textContent){e.preventDefault();edit(it,()=>it.rows.splice(i,1));refill();focusRow(Math.max(0,i-1))}}),

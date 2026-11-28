@@ -1896,6 +1896,42 @@ setInterval(()=>{if(!cfg.token||!liveOn()||document.visibilityState!=='visible')
 /* фоновая вкладка тоже отвечает на «привет», чтобы второй мог подключиться */
 {const _h=rtHello;rtHello=function(reply){if(!RT.on)return;if(document.visibilityState!=='visible'&&!reply)return;rtPost({t:'hello',name:me(),reply})}}
 {const _run=cliRun;cliRun=function(line){if(line.trim().toLowerCase()!=='live')return _run(line);const r=_run(line);if(RT.log.length){cliPrint('журнал:','m');for(const l of RT.log)cliPrint('  '+l)}return r}}
+
+/* ================= v48: связанные задачи — одно название, одно «выполнено» ================= */
+/* Задачи чек-листов и канбанов с одинаковым названием на всех досках выполняются вместе.
+   Конкретную задачу можно отвязать значком цепочки рядом с ней. */
+const tlNorm=s=>String(s||'').replace(/<[^>]+>/g,'').trim().toLowerCase().replace(/ё/g,'е').replace(/\s+/g,' ');
+function tlAll(){const out=[];for(const b of Object.values(boards)){if(!b||b.deleted)continue;for(const it of Object.values(b.items||{})){if(!it||it.del)continue;
+  if(it.type==='todo')(it.rows||[]).forEach(r=>out.push({b,it,t:r,done:!!r.done}));
+  else if(it.type==='kanban'){const cs=it.cols||[],L=cs.length-1;cs.forEach((c,ci)=>(c.tasks||[]).forEach(t=>out.push({b,it,t,ci,done:L>0&&ci===L})))}}}return out}
+const tlKey=x=>x.b.id+'|'+x.it.id+'|'+x.t.id;
+let tlState=null,tlNames=new Map(),tlBusy=false;
+function tlIndex(all){tlNames=new Map();for(const x of all){const n=tlNorm(x.t.text);if(n.length<2)continue;let a=tlNames.get(n);if(!a)tlNames.set(n,a=[]);a.push(x)}}
+function tlApply(y,v){if(y.it.type==='todo'){y.t.done=v;return}const cs=y.it.cols,L=cs.length-1,from=cs[y.ci],i=from.tasks.indexOf(y.t);if(i<0)return;
+  if(v)kbMove(from,i,cs[L]);else{const back=Object.keys(y.t.pos||{}).map(id=>cs.findIndex(c=>c.id===id)).find(k=>k>=0&&k<L);kbMove(from,i,cs[back??0])}}
+function tlSync(){if(tlBusy)return;tlBusy=true;try{let all=tlAll();
+  if(tlState){const ch=all.filter(x=>{const p=tlState.get(tlKey(x));return p!==undefined&&p!==x.done&&!x.t.nolink&&tlNorm(x.t.text).length>=2});
+    if(ch.length){tlIndex(all);const touched=new Map();
+      for(const s of ch)for(const y of tlNames.get(tlNorm(s.t.text))||[]){if(y===s||y.t.nolink||y.done===s.done)continue;if(!canEdit(y.b))continue;tlApply(y,s.done);y.done=s.done;touched.set(y.b.id+'|'+y.it.id,y)}
+      for(const y of touched.values()){const b=y.b,it=y.it,t=now();it.at=t;(it.ft??={})[it.type==='todo'?'rows':'cols']=t;touch(b);rtQueue(b.id,it.id);
+        if(b.id===cur){const el=elOf(it.id);if(el)el.replaceWith(renderItem(it))}}
+      if(touched.size){const other=[...touched.values()].filter(y=>y.b.id!==cur).length;toast('Связанные задачи обновлены: '+touched.size+(other?` (на других досках: ${other})`:''));sfx('stamp')}
+      all=tlAll()}}
+  tlState=new Map(all.map(x=>[tlKey(x),x.done]));tlIndex(all);tlBadges()}finally{tlBusy=false}}
+/* значок цепочки у задач, у которых есть «двойники» */
+const TL_IC='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>';
+function tlBadge(it,t){const twins=(tlNames.get(tlNorm(t.text))||[]).filter(y=>y.t!==t);if(!twins.length)return null;
+  const where=[...new Set(twins.map(y=>(y.b.id===cur?'эта доска':'«'+(y.b.title||'доска')+'»')+' · '+(y.it.title||TYPES[y.it.type]?.name||'')))].slice(0,5).join('\n');
+  const off=!!t.nolink;const b=h('button',{className:'tlink'+(off?' off':''),innerHTML:TL_IC+(off?'':'<span>'+twins.length+'</span>'),
+    title:off?'Задача отвязана — выполняется отдельно. Нажмите, чтобы снова связать с задачами «'+t.text+'»':'Связана с задачами с тем же названием ('+twins.length+'):\n'+where+'\nВыполнение общее. Нажмите, чтобы отвязать эту задачу',
+    onclick:e=>{e.stopPropagation();edit(it,()=>{if(t.nolink)delete t.nolink;else t.nolink=true});sfx(t.nolink?'popx':'link');tlBadges()}});return b}
+function tlBadges(){const b=board();if(!b)return;for(const el of document.querySelectorAll('#cards>.card.t-todo,#cards>.card.t-kanban')){const it=b.items[el.dataset.id];if(!it)continue;
+  for(const o of el.querySelectorAll('.tlink'))o.remove();
+  if(it.type==='todo')for(const li of el.querySelectorAll('li[data-rid]')){const r=(it.rows||[]).find(x=>x.id===li.dataset.rid);const bd=r&&tlBadge(it,r);if(bd)li.append(bd)}
+  else for(const kt of el.querySelectorAll('.kt[data-tid]')){const t=(it.cols||[]).flatMap(c=>c.tasks||[]).find(x=>x.id===kt.dataset.tid);const bd=t&&tlBadge(it,t);if(bd){const f=kt.querySelector('.kt-f .sp');f?f.before(bd):kt.append(bd)}}}}
+{const _pa=paintAll;paintAll=function(){const r=_pa.apply(this,arguments);tlSync();return r}}
+{const _fb=fillBody;fillBody=function(it,el,bd,...a){const r=_fb.call(this,it,el,bd,...a);if(it.type==='todo'||it.type==='kanban')setTimeout(tlBadges,0);return r}}
+let tlT=0;{const _e=edit;edit=function(...a){const r=_e.apply(this,a);clearTimeout(tlT);tlT=setTimeout(tlSync,30);return r}}
 /* ================= запуск ================= */
 (async()=>{setTheme(localStorage.theme||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'));buildDock();setTool('select');
   for(const b of await idb.all('boards'))boards[b.id]=b;

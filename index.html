@@ -1194,6 +1194,11 @@ body.ro #cards :is(input,textarea,select,button.cb):disabled{opacity:1;cursor:de
 .kph{border:1.5px dashed var(--orn,var(--acc));border-radius:2px;margin:6px 0;background:color-mix(in srgb,var(--orn,var(--acc)) 10%,transparent)}
 .kghost{position:fixed;z-index:200000;pointer-events:none;transform-origin:0 0;box-shadow:0 18px 30px -12px rgba(0,0,0,.6);opacity:.95;rotate:1deg}
 body.kbdragging,body.kbdragging *{cursor:grabbing!important}
+/* v48: связанные задачи */
+.tlink{display:inline-flex;align-items:center;gap:3px;padding:1px 5px;margin-left:4px;border:1px solid color-mix(in srgb,currentColor 35%,transparent);border-radius:2px;background:none;color:var(--orn,var(--acc));font:700 9px/1.4 "Space Mono",monospace;cursor:pointer;flex:none;vertical-align:middle}
+.tlink.off{color:var(--mut);opacity:.6;text-decoration:line-through}
+.tlink:hover{background:color-mix(in srgb,currentColor 12%,transparent)}
+li[data-rid]{position:relative}
 </style>
 </head>
 <body data-tool="select">
@@ -1273,7 +1278,7 @@ body.kbdragging,body.kbdragging *{cursor:grabbing!important}
 <input type="file" id="importPick" accept=".json,.tldr,application/json" hidden>
 <div id="toast" class="glass"></div>
 <div id="tip"></div>
-<script src="app.js?v=47"></script>
-<script src="extras.js?v=47"></script>
+<script src="app.js?v=48"></script>
+<script src="extras.js?v=48"></script>
 </body>
 </html>
