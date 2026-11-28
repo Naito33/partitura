@@ -1171,6 +1171,11 @@ body.ro #cards :is(input,textarea,select,button.cb):disabled{opacity:1;cursor:de
 .lq[data-glass=concrete] #cards>.card.t-frame.filled.tint{background-color:color-mix(in oklab,var(--hue) 24%,#1b1b1a)!important;border-color:color-mix(in oklab,var(--hue) 40%,#3a3936)!important}
 .lq[data-glass=concrete] #cards>.card.t-frame.filled .ttl{color:rgba(211,208,200,.42)!important;-webkit-text-fill-color:rgba(211,208,200,.42)}
 .lq[data-glass=concrete] #cards>.card.t-frame.filled.tint .ttl{color:color-mix(in oklab,var(--hue) 55%,#d3d0c8)!important;-webkit-text-fill-color:color-mix(in oklab,var(--hue) 55%,#d3d0c8)}
+/* v39: заметки, стикеры и чек-листы своей высоты — тянутся в обе стороны, лишнее прокручивается */
+#cards>.card.fixh{display:flex;flex-direction:column}
+#cards>.card.fixh>.bd{flex:1 1 auto;min-height:0;overflow:auto;scrollbar-width:thin}
+#cards>.card.fixh :is(.txt,.rt){min-height:0!important}
+#cards>.card.fixh>.ft{flex:none}
 </style>
 </head>
 <body data-tool="select">
@@ -1250,7 +1255,7 @@ body.ro #cards :is(input,textarea,select,button.cb):disabled{opacity:1;cursor:de
 <input type="file" id="importPick" accept=".json,.tldr,application/json" hidden>
 <div id="toast" class="glass"></div>
 <div id="tip"></div>
-<script src="app.js?v=38"></script>
-<script src="extras.js?v=38"></script>
+<script src="app.js?v=39"></script>
+<script src="extras.js?v=39"></script>
 </body>
 </html>

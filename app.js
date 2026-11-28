@@ -233,7 +233,7 @@ function defaults(t){return{note:{html:''},sticky:{text:'',c:1},todo:{title:'',r
   palette:{title:'',colors:randomPalette(),locks:[]},heading:{text:''},frame:{title:'',h:480},timer:{title:'',dur:600000,endAt:0,left:null},
   shape:{kind:'round',text:'',c:3},lens:{zoom:2.2,fish:.6},button:{text:'',c:5},chart:{title:'',kind:'bar',src:'manual',data:[{l:'Янв',v:12},{l:'Фев',v:19},{l:'Мар',v:9},{l:'Апр',v:24}]},gantt:{title:''}}[t]||{}}
 const minW=it=>({lens:90,button:80,image:40,heading:120,frame:240,draw:20,embed:200,pin:28,shape:40,note:it.bare?40:160})[it.type]||160;
-const minH=it=>({frame:160,draw:20,embed:120,shape:30})[it.type]||40;
+const minH=it=>({frame:160,draw:20,embed:120,shape:30,note:70,sticky:70,todo:90})[it.type]||40;
 function tasksOf(it){if(it.type==='todo')return(it.rows||[]).map(r=>!!r.done);
   if(it.type==='kanban'){const L=it.cols.length-1;return it.cols.flatMap((c,ci)=>c.tasks.map(()=>ci===L))}return[]}
 const ratio=a=>a.length?a.filter(Boolean).length/a.length:0;
@@ -254,7 +254,7 @@ const cardLabel=it=>(TYPES[it.type]?.name||'')+(itemText(it)?': '+itemText(it).s
 function place(el,it){if(!el)return;
   if(it.type==='pin'){Object.assign(el.style,{left:it.x-14+'px',top:it.y-34+'px',width:'28px',height:'34px'});return}
   Object.assign(el.style,{left:it.x+'px',top:it.y+'px',width:it.w+'px',zIndex:it.type==='frame'?0:(it.z||1)+2});
-  if(HAS_H.has(it.type))el.style.height=(it.h||300)+'px';else if(softH(it))el.style.minHeight=it.h?it.h+'px':'';
+  if(HAS_H.has(it.type))el.style.height=(it.h||300)+'px';else if(softH(it)){el.style.minHeight='';el.style.height=it.h?it.h+'px':'';el.classList.toggle('fixh',!!it.h)}
   if(it.c&&COLORS[it.c]){el.style.setProperty('--hue',COLORS[it.c]);el.classList.add('tint')}else{el.style.removeProperty('--hue');el.classList.remove('tint')}
   el.style.rotate=it.rot?it.rot+'rad':'';el.classList.toggle('locked',!!it.locked);el.classList.toggle('tight',!!it.tight);if(it.type==='lens')el.style.height=it.w+'px';
   el.classList.toggle('bare',!!it.bare);el.classList.toggle('nohdr',!!it.nohdr);for(const k in PRIO)el.classList.toggle('p-'+k,it.type!=='frame'&&it.prio===k);el.classList.toggle('zone',it.type==='frame'&&!!(it.prio||it.inbox))}
