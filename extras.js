@@ -1767,7 +1767,7 @@ document.addEventListener('contextmenu',e=>{const ed=e.target.closest?.('#cards 
   menu(e.clientX,e.clientY,items)},true);
 
 /* ================= v40: видео ================= */
-const VID_MAX=45e6;
+const VID_MAX=25e6;
 const isVideoFile=f=>!!f&&(f.type?.startsWith('video/')||/\.(mp4|m4v|webm|mov|ogv|mkv)$/i.test(f.name||''));
 async function addVideoFile(f,x,y){try{toast('Добавляю видео…');
   const ext=((f.name||'').match(/\.(mp4|m4v|webm|mov|ogv|mkv)$/i)?.[1]||(f.type.split('/')[1]||'mp4')).toLowerCase().replace('quicktime','mov');
@@ -1775,13 +1775,23 @@ async function addVideoFile(f,x,y){try{toast('Добавляю видео…');
   const ar=await new Promise(r=>{const v=document.createElement('video');v.preload='metadata';v.muted=true;v.onloadedmetadata=()=>{r(v.videoHeight&&v.videoWidth?v.videoHeight/v.videoWidth:9/16);URL.revokeObjectURL(v.src)};v.onerror=()=>r(9/16);v.src=URL.createObjectURL(f)});
   const local=f.size>VID_MAX;const w=ar>1.2?280:420;if(x==null)[x,y]=spotNear(w);
   const it=addItem({type:'video',img:hash,ar,w,title:(f.name||'видео').replace(/\.[^.]+$/,''),...(local?{local:true}:{}),noFocus:true},x,y);sfx('shutter');
-  if(local)toast('Видео больше 45 МБ — оно останется только на этом устройстве, соавторы его не увидят');return it}
+  if(local)toast('Видео больше 25 МБ — оно останется только на этом устройстве, соавторы его не увидят');return it}
   catch(err){console.error(err);toast('Не удалось добавить видео')}}
 function fillVideo(it,el,bd){const wrap=h('div',{className:'vw'});const v=h('video',{controls:true,preload:'metadata',playsInline:true});
   v.addEventListener('pointerdown',e=>e.stopPropagation());v.addEventListener('play',()=>{for(const o of document.querySelectorAll('#cards video'))if(o!==v)o.pause()});
   imgURL(it.img).then(u=>{if(u){v.src=u;if(it.t)v.currentTime=it.t}else wrap.replaceChildren(h('div',{className:'vmiss',style:`aspect-ratio:${1/(it.ar||.5625)}`},it.local?'Видео хранится только на устройстве, где его добавили':'Видео ещё загружается с GitHub…'))});
   wrap.append(v);const ttl=h('input',{value:it.title||'',placeholder:'Название',oninput:e=>edit(it,{title:e.target.value})});
-  bd.append(wrap,h('div',{className:'vt'},ttl,it.local?h('span',{className:'loc',title:'Больше 45 МБ — не отправляется в репозиторий'},'только здесь'):null))}
+  bd.append(wrap,h('div',{className:'vt'},ttl,it.local?h('span',{className:'loc',title:'Больше 25 МБ — не отправляется в репозиторий'},'только здесь'):null))}
+
+/* v42: совместная работа не зависит от того, прошла ли синхронизация файлов */
+{const _ss2=setSync;setSync=function(st,...a){const r=_ss2.call(this,st,...a);if(st==='err'&&cfg.token&&liveOn())setTimeout(rtStart,500);return r}}
+setTimeout(()=>{if(cfg.token&&liveOn())rtStart()},2500);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&cfg.token&&liveOn()){if(!RT.on)rtStart();else rtHello()}});
+CMDS.live='live — состояние совместной работы и переподключение';
+{const _run=cliRun;cliRun=function(line){if(line.trim().toLowerCase()!=='live')return _run(line);cliPrint(cliPs()+' live','m');
+  if(!cfg.token){cliPrint('синхронизация не настроена','e');return}if(!liveOn()){cliPrint('живая работа выключена в настройках','e');return}
+  const ps=[...RT.peers.values()];cliPrint('канал: '+(RT.on?'подключён':'нет'),RT.on?'a':'e');cliPrint('участники: '+(ps.length?ps.map(p=>(p.name||'гость')+(p.dc?.readyState==='open'?' ✓':' …')).join(', '):'никого'),ps.length?'a':'m');
+  cliPrint('переподключаюсь…','m');rtStop();setTimeout(rtStart,300)}}
 /* ================= запуск ================= */
 (async()=>{setTheme(localStorage.theme||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'));buildDock();setTool('select');
   for(const b of await idb.all('boards'))boards[b.id]=b;

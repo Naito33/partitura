@@ -811,8 +811,8 @@ async function syncBoard(id,rsha,retry=0){let changed=false,b=boards[id],need;
   return changed}
 async function uploadImages(b){for(const it of Object.values(b.items)){if((it.type!=='image'&&it.type!=='audio'&&it.type!=='video')||it.del||!it.img||it.local||meta.uploaded[it.img])continue;
   const blob=await idb.get('images',it.img);if(!blob)continue;
-  const r=await gh('images/'+it.img,{method:'PUT',body:JSON.stringify({message:'image',content:b64(new Uint8Array(await blob.arrayBuffer()))})});
-  if(r.ok||r.status===422){meta.uploaded[it.img]=1;saveMeta()}else throw new Error('загрузка картинки '+r.status)}}
+  let r;try{r=await gh('images/'+it.img,{method:'PUT',body:JSON.stringify({message:'image',content:b64(new Uint8Array(await blob.arrayBuffer()))})})}catch(err){if(blob.size>8e6||it.type==='video'){meta.uploaded[it.img]=1;saveMeta();toast('Большой файл не удалось отправить на GitHub — он останется только на этом устройстве');continue}throw err}
+  if(r.ok||r.status===422){meta.uploaded[it.img]=1;saveMeta()}else if(r.status===413||blob.size>8e6||it.type==='video'){meta.uploaded[it.img]=1;saveMeta();toast((it.type==='video'?'Видео':'Файл')+' слишком большой для GitHub — останется только на этом устройстве')}else throw new Error('загрузка картинки '+r.status)}}
 const etags={};let pollN=0;
 async function pollCur(){if(!cfg.token||document.visibilityState!=='visible'||syncing||!cur||setSync.last==='err')return;
   if(RT.peers.size&&(++pollN%4))return;
