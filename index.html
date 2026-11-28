@@ -1165,6 +1165,12 @@ body.ro #cards :is(input,textarea,select,button.cb):disabled{opacity:1;cursor:de
 #blist .rol{color:var(--orn,#e2561d)}
 .lq[data-glass=concrete] .t-frame>.hd>.sp{display:none}
 .lq[data-glass=concrete] .t-frame>.hd>span:first-child{flex:1;min-width:0}
+/* v36: подложка разделов */
+.lq[data-glass=concrete] #cards>.card.t-frame.filled{background:rgba(27,27,26,.9)!important;border:1px solid #3a3936!important;box-shadow:0 18px 40px -20px rgba(0,0,0,.85)!important;
+  background-image:linear-gradient(var(--orn),var(--orn)),linear-gradient(var(--orn),var(--orn))!important;background-repeat:no-repeat!important;background-size:14px 2px,2px 14px!important;background-position:-1px -1px,-1px -1px!important}
+.lq[data-glass=concrete] #cards>.card.t-frame.filled.tint{background-color:color-mix(in oklab,var(--hue) 24%,#1b1b1a)!important;border-color:color-mix(in oklab,var(--hue) 40%,#3a3936)!important}
+.lq[data-glass=concrete] #cards>.card.t-frame.filled .ttl{color:rgba(211,208,200,.42)!important;-webkit-text-fill-color:rgba(211,208,200,.42)}
+.lq[data-glass=concrete] #cards>.card.t-frame.filled.tint .ttl{color:color-mix(in oklab,var(--hue) 55%,#d3d0c8)!important;-webkit-text-fill-color:color-mix(in oklab,var(--hue) 55%,#d3d0c8)}
 </style>
 </head>
 <body data-tool="select">

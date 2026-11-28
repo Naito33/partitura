@@ -1749,6 +1749,10 @@ function fitFrameTitles(){for(const i of document.querySelectorAll('#cards .t-fr
 {const _pa=paintAll;paintAll=function(){_pa();fitFrameTitles()}}
 document.addEventListener('input',e=>{if(e.target.matches?.('.t-frame .ttl'))fitFrameTitles()},true);
 addEventListener('resize',()=>setTimeout(fitFrameTitles,100));document.fonts?.ready.then(()=>setTimeout(fitFrameTitles,50));
+
+/* v36: класс подложки раздела */
+{const _pl=place;place=function(el,it,...a){const r=_pl.call(this,el,it,...a);if(el&&it?.type==='frame')el.classList.toggle('filled',!!it.fill);return r}}
+document.querySelectorAll('#cards>.card.t-frame').forEach(el=>{const it=board()?.items[el.dataset.id];if(it)el.classList.toggle('filled',!!it.fill)});
 /* ================= запуск ================= */
 (async()=>{setTheme(localStorage.theme||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'));buildDock();setTool('select');
   for(const b of await idb.all('boards'))boards[b.id]=b;
