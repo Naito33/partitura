@@ -1753,6 +1753,18 @@ addEventListener('resize',()=>setTimeout(fitFrameTitles,100));document.fonts?.re
 /* v36: класс подложки раздела */
 {const _pl=place;place=function(el,it,...a){const r=_pl.call(this,el,it,...a);if(el&&it?.type==='frame')el.classList.toggle('filled',!!it.fill);return r}}
 document.querySelectorAll('#cards>.card.t-frame').forEach(el=>{const it=board()?.items[el.dataset.id];if(it)el.classList.toggle('filled',!!it.fill)});
+
+/* ================= v37: правый клик по выделенному тексту — форматирование ================= */
+document.addEventListener('contextmenu',e=>{const ed=e.target.closest?.('#cards [contenteditable]');if(!ed||ed.contentEditable==='false')return;const sel=getSelection();
+  if(!sel.rangeCount||sel.isCollapsed||!ed.contains(sel.anchorNode))return;e.preventDefault();e.stopImmediatePropagation();
+  const range=sel.getRangeAt(0).cloneRange(),card=ed.closest('.card'),it=board()?.items[card?.dataset.id];const rich=ed.contentEditable==='true';
+  const run=(cmd,v)=>{ed.focus();const s=getSelection();s.removeAllRanges();s.addRange(range);document.execCommand(cmd,false,v);ed.dispatchEvent(new Event('input',{bubbles:true}));sfx('tick')};
+  const items=[{head:'Выделенный текст'}];
+  if(rich)items.push({icon:'bold',label:'Жирный',sub:'Ctrl+B',fn:()=>run('bold')},{icon:'text',label:'Курсив',sub:'Ctrl+I',fn:()=>run('italic')},{icon:'text',label:'Подчёркнутый',sub:'Ctrl+U',fn:()=>run('underline')},
+    {icon:'text',label:'Зачёркнутый',fn:()=>run('strikeThrough')},{icon:'list',label:'Список',fn:()=>run('insertUnorderedList')},{icon:'list',label:'Нумерованный список',fn:()=>run('insertOrderedList')},{icon:'x',label:'Убрать оформление',fn:()=>run('removeFormat')},'-');
+  items.push({icon:'copy',label:'Копировать',sub:'Ctrl+C',fn:()=>run('copy')},{icon:'copy',label:'Вырезать',sub:'Ctrl+X',fn:()=>run('cut')});
+  if(it&&TXT_T.has(it.type))items.push('-',{icon:'text',label:rich?'Шрифт и размер всей карточки…':'Шрифт, размер и стиль карточки…',sub:rich?'':'В этой карточке оформление общее для всего текста',fn:()=>{setSel([it.id]);textPop(card,[it])}});
+  menu(e.clientX,e.clientY,items)},true);
 /* ================= запуск ================= */
 (async()=>{setTheme(localStorage.theme||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'));buildDock();setTool('select');
   for(const b of await idb.all('boards'))boards[b.id]=b;

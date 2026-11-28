@@ -207,7 +207,9 @@ function updateSelUI(){const sb=$('#selbox'),cx=$('#ctx');const its=selItems();
     Object.assign(sb.style,{left:r.x-pad-3/view.s+'px',top:r.y-pad-3/view.s+'px',width:r.w+2*pad+6/view.s+'px',height:r.h+2*pad+6/view.s+'px'});sb.style.rotate=its.length===1&&its[0].rot?its[0].rot+'rad':''}
   else{sb.hidden=true;const m=connMid[selConn];if(!m){cx.hidden=true;return}r={x:m.x,y:m.y,w:0,h:0}}
   if(!cx.childElementCount){cx.hidden=true;return}cx.hidden=false;
-  const W=cx.offsetWidth,H=cx.offsetHeight,sx=(r.x+r.w/2)*view.s+view.x;let sy=r.y*view.s+view.y-H-14;if(sy<74)sy=(r.y+r.h)*view.s+view.y+(its.length===1&&!['frame','lens','pin'].includes(its[0].type)?60:14);
+  const W=cx.offsetWidth,H=cx.offsetHeight,sx=(r.x+r.w/2)*view.s+view.x;let sy=r.y*view.s+view.y-H-14;if(its.length===1&&its[0].rot){const a=its[0].rot,cw=r.y+r.h/2,hw=r.w/2,hh=r.h/2,c=Math.cos(a),s=Math.sin(a);const ys=[[-hw,-hh],[hw,-hh],[hw,hh],[-hw,hh],[0,hh+52/view.s]].map(([x,y])=>cw+x*s+y*c);
+    sy=Math.min(...ys)*view.s+view.y-H-14;if(sy<74)sy=Math.max(...ys)*view.s+view.y+14}
+  else if(sy<74)sy=(r.y+r.h)*view.s+view.y+(its.length===1&&!['frame','lens','pin'].includes(its[0].type)?60:14);
   cx.style.left=clamp(sx-W/2,8,innerWidth-W-8)+'px';cx.style.top=clamp(sy,70,innerHeight-H-80)+'px'}
 function onSelChange(){if(wins.comments&&selSet.size===1){wins.comments._card=[...selSet][0];renderWin('comments')}}
 
