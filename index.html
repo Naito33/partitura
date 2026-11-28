@@ -1076,7 +1076,9 @@ dialog .row .ibx{width:42px;height:42px;border-radius:14px}/* единый ст�
   background-position:-1px -1px,-1px -1px,calc(100% + 1px) -1px,calc(100% + 1px) -1px,-1px calc(100% + 1px),-1px calc(100% + 1px),calc(100% + 1px) calc(100% + 1px),calc(100% + 1px) calc(100% + 1px)!important}
 .lq[data-glass=concrete] .t-frame .hd{padding-left:0}
 .lq[data-glass=concrete] .t-frame .ttl{font:400 10px "Space Mono",monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);background:var(--orn);padding:4px 10px;width:auto;max-width:70%;border:0;border-radius:0!important;background-clip:padding-box;-webkit-text-fill-color:currentColor}
-.lq[data-glass=concrete] #links path{stroke:rgba(211,208,200,.45)}
+.lq[data-glass=concrete] #links{color:rgba(211,208,200,.6)}
+.lq[data-glass=concrete] #links .ln{stroke-width:1.6px;stroke-linecap:round;stroke-linejoin:round}
+.lq[data-glass=concrete] #links .hit{stroke:transparent!important}
 /* превью в настройках */
 .gsel [data-k=concrete] .pv{background:#262625 radial-gradient(circle,rgba(211,208,200,.35) .8px,#0000 1.2px) 0 0/7px 7px}
 .gsel [data-k=concrete] .pv:before{left:8px;top:5px;width:16px;height:34px;border-radius:0;background:var(--orn);filter:none}
@@ -1112,7 +1114,7 @@ dialog .row .ibx{width:42px;height:42px;border-radius:14px}/* единый ст�
 /* фреймы — зоны склада с трафаретной надписью */
 .lq[data-glass=concrete] :is(.t-frame,.t-frame.tint){border:1px dashed rgba(211,208,200,.16)!important;background-color:rgba(0,0,0,.08)!important}
 .lq[data-glass=concrete] .t-frame .hd{height:auto;min-height:50px;padding:6px 0 0 4px;align-items:flex-end}
-.lq[data-glass=concrete] .t-frame .ttl{font:700 52px/1 "Stardos Stencil","Archivo",sans-serif!important;letter-spacing:.06em;text-transform:uppercase;background:none!important;padding:0 0 0 6px;max-width:100%;
+.lq[data-glass=concrete] .t-frame .ttl{font-family:"Stardos Stencil","Archivo",sans-serif!important;font-weight:700;font-size:32px;line-height:1.1;flex:1;min-width:0;width:100%;text-overflow:ellipsis;letter-spacing:.06em;text-transform:uppercase;background:none!important;padding:0 0 0 6px;max-width:100%;
   color:rgba(211,208,200,.22)!important;-webkit-text-fill-color:rgba(211,208,200,.22)}
 .lq[data-glass=concrete] .t-frame .ttl:focus{color:rgba(211,208,200,.6)!important;-webkit-text-fill-color:rgba(211,208,200,.6)}
 .lq[data-glass=concrete] .t-frame .ttl::placeholder{color:rgba(211,208,200,.12);-webkit-text-fill-color:rgba(211,208,200,.12)}
@@ -1161,6 +1163,8 @@ body.ro #cards :is(input,textarea,select,button.cb):disabled{opacity:1;cursor:de
 .aclrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}
 .aclrow b{font:500 13px var(--fb)}.aclrow select{max-width:58%}
 #blist .rol{color:var(--orn,#e2561d)}
+.lq[data-glass=concrete] .t-frame>.hd>.sp{display:none}
+.lq[data-glass=concrete] .t-frame>.hd>span:first-child{flex:1;min-width:0}
 </style>
 </head>
 <body data-tool="select">

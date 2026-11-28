@@ -1637,7 +1637,8 @@ cnApplyPal(localStorage.cnPal||'orange');
 /* № — порядковый номер карточки на доске (по времени создания, не меняется); иероглиф — состояние */
 const CN_K={'急':'срочно — важность «Необходимо»','遅':'просрочено — дедлайн или срок задачи прошёл','済':'готово — все задачи закрыты','新':'новая — создана за последние сутки'};
 const cnNumbered=it=>it&&!it.del&&!it.type.startsWith('_')&&!['draw','pin'].includes(it.type);
-function cnNumber(b){if(!b)return;let max=0;const need=[];for(const it of Object.values(b.items||{})){if(!cnNumbered(it))continue;if(it.no)max=Math.max(max,it.no);else need.push(it)}
+function cnNumber(b){if(!b)return;let max=0;const need=[],seen=new Set();const all=Object.values(b.items||{}).filter(cnNumbered).sort((a,c)=>(a.cat||a.at||0)-(c.cat||c.at||0)||(a.id<c.id?-1:1));
+  for(const it of all){if(it.no&&!seen.has(it.no)){seen.add(it.no);max=Math.max(max,it.no)}else need.push(it)}
   if(!need.length)return;need.sort((a,c)=>(a.cat||a.at||0)-(c.cat||c.at||0)||(a.id<c.id?-1:1));for(const it of need)it.no=++max;touch(b)}
 const cnToday=()=>new Date().toISOString().slice(0,10);
 function cnTasks(it){return it.type==='todo'?(it.rows||[]):it.type==='kanban'?(it.cols||[]).flatMap(c=>c.tasks||[]):[]}
@@ -1740,6 +1741,14 @@ CMDS.access='access — права доступа к текущей доске';
 {const _run=cliRun;cliRun=function(line){if(line.trim().toLowerCase()!=='access')return _run(line);cliPrint(cliPs()+' access','m');const b=board();
   cliPrint('ваш доступ: '+(myRole(b)==='owner'?'владелец':ROLES[myRole(b)]),'a');const f=aclOf(b);if(!f){cliPrint('  все соавторы — редакторы');return}cliPrint('  остальные: '+ROLES[f.a.def||'edit']);for(const[p,r]of Object.entries(f.a.roles||{}))cliPrint(`  ${p.padEnd(16)} ${ROLES[r]}`);if(f.from!==b)cliPrint('  (наследуется от «'+f.from.title+'»)','m')}}
 aclWhoAmI();
+
+/* ================= v34: разделы — название влезает, Alt/Ctrl — двигать без содержимого ================= */
+function fitFrameTitles(){for(const i of document.querySelectorAll('#cards .t-frame .ttl')){i.style.fontSize='';if(!skOn())continue;let fs=parseFloat(getComputedStyle(i).fontSize)||32;
+  while(i.scrollWidth>i.clientWidth+1&&fs>13){fs-=1;i.style.fontSize=fs+'px'}i.title=i.value}
+  for(const h of document.querySelectorAll('#cards .t-frame>.hd'))h.title='Тяните — вместе с содержимым. Alt или Ctrl — только сам раздел'}
+{const _pa=paintAll;paintAll=function(){_pa();fitFrameTitles()}}
+document.addEventListener('input',e=>{if(e.target.matches?.('.t-frame .ttl'))fitFrameTitles()},true);
+addEventListener('resize',()=>setTimeout(fitFrameTitles,100));document.fonts?.ready.then(()=>setTimeout(fitFrameTitles,50));
 /* ================= запуск ================= */
 (async()=>{setTheme(localStorage.theme||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'));buildDock();setTool('select');
   for(const b of await idb.all('boards'))boards[b.id]=b;

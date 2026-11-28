@@ -193,9 +193,9 @@ function setSel(ids){const next=new Set(ids);const same=next.size===selSet.size&
   if(!same){buildSel();onSelChange()}updateSelUI();drawLinks()}
 function toggleSel(id){const s=new Set(selSet);s.has(id)?s.delete(id):s.add(id);setSel([...s])}
 const selItems=()=>{const b=board();return b?[...selSet].map(id=>b.items[id]).filter(i=>i&&!i.del&&i.type):[]};
-const HAS_H=new Set(['frame','draw','embed','shape']);
+const HAS_H=new Set(['frame','draw','embed','shape']);const softH=it=>['note','sticky','todo'].includes(it?.type)&&!it.bare;
 function buildSel(){const sb=$('#selbox');sb.textContent='';const its=selItems();
-  if(its.length===1&&its[0].type!=='pin'){const t=its[0].type;const dirs=its[0].locked?[]:t==='lens'?['nw','ne','se','sw']:HAS_H.has(t)?['nw','n','ne','e','se','s','sw','w']:t==='heading'||t==='button'?['e','w']:['nw','ne','e','se','sw','w'];
+  if(its.length===1&&its[0].type!=='pin'){const t=its[0].type;const dirs=its[0].locked?[]:t==='lens'?['nw','ne','se','sw']:HAS_H.has(t)||softH(its[0])?['nw','n','ne','e','se','s','sw','w']:t==='heading'||t==='button'?['e','w']:['nw','ne','e','se','sw','w'];
     for(const d of dirs){const hd=h('div',{className:'hdl'});hd.dataset.d=d;hd.addEventListener('pointerdown',e=>startResize(e,d,its[0]));sb.append(hd)}
     if(!its[0].locked&&!['frame','lens'].includes(t)){const r=h('div',{className:'hdl rot',title:'Повернуть (Shift — шагами по 15°)'});r.dataset.d='rot';r.addEventListener('pointerdown',e=>startRotate(e,its[0]));sb.append(r)}}
   buildCtx()}
@@ -252,7 +252,7 @@ const cardLabel=it=>(TYPES[it.type]?.name||'')+(itemText(it)?': '+itemText(it).s
 function place(el,it){if(!el)return;
   if(it.type==='pin'){Object.assign(el.style,{left:it.x-14+'px',top:it.y-34+'px',width:'28px',height:'34px'});return}
   Object.assign(el.style,{left:it.x+'px',top:it.y+'px',width:it.w+'px',zIndex:it.type==='frame'?0:(it.z||1)+2});
-  if(HAS_H.has(it.type))el.style.height=(it.h||300)+'px';
+  if(HAS_H.has(it.type))el.style.height=(it.h||300)+'px';else if(softH(it))el.style.minHeight=it.h?it.h+'px':'';
   if(it.c&&COLORS[it.c]){el.style.setProperty('--hue',COLORS[it.c]);el.classList.add('tint')}else{el.style.removeProperty('--hue');el.classList.remove('tint')}
   el.style.rotate=it.rot?it.rot+'rad':'';el.classList.toggle('locked',!!it.locked);el.classList.toggle('tight',!!it.tight);if(it.type==='lens')el.style.height=it.w+'px';
   el.classList.toggle('bare',!!it.bare);el.classList.toggle('nohdr',!!it.nohdr);for(const k in PRIO)el.classList.toggle('p-'+k,it.type!=='frame'&&it.prio===k);el.classList.toggle('zone',it.type==='frame'&&!!(it.prio||it.inbox))}
@@ -379,7 +379,7 @@ function cardDown(e,id,el){const it=board()?.items[id];if(e.button===1){e.preven
   e.preventDefault();document.activeElement?.blur?.();startMove(e)}
 let liveT=0;
 function startMove(e,onClick){const B=board();const base=selItems().filter(i=>!i.locked);const set=new Map(base.map(i=>[i.id,i]));
-  for(const i of base)if(i.type==='frame')for(const k of frameKids(i))set.set(k.id,k);
+  if(!(e.altKey||e.ctrlKey||e.metaKey))for(const i of base)if(i.type==='frame')for(const k of frameKids(i))set.set(k.id,k);
   for(const p of live(B))if(p.type==='pin'&&p.on&&set.has(p.on))set.set(p.id,p);
   const list=[...set.values()].map(it=>({it,el:elOf(it.id),x:it.x,y:it.y}));const sx=e.clientX,sy=e.clientY;let moved=false;
   const lp=e.pointerType==='touch'?setTimeout(()=>{if(!moved){endOp();showCardMenu(sx,sy)}},550):0;
@@ -394,7 +394,7 @@ function startMove(e,onClick){const B=board();const base=selItems().filter(i=>!i
     for(const l of list)stamp(l.it);touch(B);scheduleDraw();updateSelUI()},
   ()=>{clearTimeout(lp);document.body.classList.remove('dragging');for(const l of list){l.el?.classList.remove('lift');l.it.x=l.x;l.it.y=l.y;place(l.el,l.it)}drawLinks();updateSelUI()})}
 function startResize(e,dir,it){e.preventDefault();e.stopPropagation();const el=elOf(it.id);if(!el||it.locked)return;
-  const o={fs:it.fs||(it.type==='sticky'?17:it.type==='heading'?34:it.type==='shape'?15:15),x:it.x,y:it.y,w:it.w||el.offsetWidth,h:it.h||el.offsetHeight,pts:it.pts&&JSON.parse(JSON.stringify(it.pts)),bend:it.bend&&[...it.bend]};const sx=e.clientX,sy=e.clientY,hasH=HAS_H.has(it.type);let moved=false;
+  const o={fs:it.fs||(it.type==='sticky'?17:it.type==='heading'?34:it.type==='shape'?15:15),x:it.x,y:it.y,w:it.w||el.offsetWidth,h:it.h||el.offsetHeight,pts:it.pts&&JSON.parse(JSON.stringify(it.pts)),bend:it.bend&&[...it.bend]};const sx=e.clientX,sy=e.clientY,hasH=HAS_H.has(it.type)||softH(it);let moved=false;
   beginOp(e.pointerId,ev=>{const dx=(ev.clientX-sx)/view.s,dy=(ev.clientY-sy)/view.s;
     if(!moved){moved=true;snap([it.id],true);document.body.classList.add('dragging')}
     let w=o.w,hh=o.h;if(dir.includes('e'))w=o.w+dx;if(dir.includes('w'))w=o.w-dx;if(hasH){if(dir.includes('s'))hh=o.h+dy;if(dir.includes('n'))hh=o.h-dy}
