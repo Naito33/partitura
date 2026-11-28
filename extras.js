@@ -1548,6 +1548,31 @@ localStorage.glassV='concrete26';setGlass('concrete',true);
 if(localStorage.jp!=='0'){localStorage.jp='0';try{decorateJP()}catch{}}
 document.documentElement.classList.remove('calm');
 skApply();
+
+/* ================= v28: СКЛАД + объекты из tldraw ================= */
+const CN_COLORS=['','#d9a441','#e2561d','#8c9a86','#7f93a3','#b4554b','#9a8f84','#c9c6be'];
+LQ_COLORS.splice(0,LQ_COLORS.length,...CN_COLORS);COLORS.splice(0,COLORS.length,...CN_COLORS);
+/* яркие чернила tldraw → краски склада */
+const cnCv=document.createElement('canvas').getContext('2d'),cnMemo=new Map();
+function cnInk(c){if(!c||/^var\(/.test(c))return c;if(cnMemo.has(c))return cnMemo.get(c);cnCv.fillStyle='#000';cnCv.fillStyle=c;const v=cnCv.fillStyle;let out=c;
+  const m=/^#([0-9a-f]{6})$/i.exec(v);if(m){const n=parseInt(m[1],16),r=(n>>16)/255,g=(n>>8&255)/255,b=(n&255)/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,s=mx===mn?0:(mx-mn)/(1-Math.abs(2*l-1));
+    let hh=0;if(mx!==mn){hh=mx===r?((g-b)/(mx-mn))%6:mx===g?(b-r)/(mx-mn)+2:(r-g)/(mx-mn)+4;hh=(hh*60+360)%360}
+    out=s<.18?(l<.35||l>.6?'#d3d0c8':'#8a877f'):hh<18||hh>=335?'#b4554b':hh<40?'#e2561d':hh<70?'#d9a441':hh<170?'#8c9a86':hh<290?'#7f93a3':'#b4554b'}
+  cnMemo.set(c,out);return out}
+function cnRemap(root){if(!skOn()||!root.querySelectorAll)return;
+  for(const p of root.querySelectorAll('.dpath,.rope,path[style],line[style]')){const s=p.style.stroke;if(s&&!s.startsWith('var(')){const k=cnInk(s);if(k!==s)p.style.stroke=k}}
+  for(const t of root.querySelectorAll('.txt[style],.rt[style]')){const c=t.style.color;if(c){const k=cnInk(c);if(k!==c)t.style.color=k}}}
+/* наклон, скотч, приоритет */
+function cnTag(el){const id=el.dataset?.id;if(!id)return;const x=skHash(id+'t');el.style.setProperty('--tilt',(((x%25)-12)/10).toFixed(1)+'deg');el.style.setProperty('--tape',(((x>>>5)%9)-4)+'deg');el.style.setProperty('--tx0',(((x>>>9)%31)-15)+'px');
+  const it=board()?.items?.[id];if(it?.prio)el.dataset.prio=it.prio;else delete el.dataset.prio;cnRemap(el)}
+/* «принято»: чек-лист или канбан закрыт полностью */
+function cnDone(){const b=board();if(!b)return;for(const el of document.querySelectorAll('#cards>.card')){const it=b.items[el.dataset.id];if(!it)continue;
+  let d=false;try{d=(it.type==='todo'||it.type==='kanban')&&tasksOf(it).length>0&&progressOf(it,b)>=1}catch{}
+  if(d)el.dataset.done='1';else delete el.dataset.done;if(it.prio)el.dataset.prio=it.prio;else delete el.dataset.prio}}
+new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.nodeType===1&&n.classList.contains('card'))cnTag(n)}).observe($('#cards'),{childList:true});
+document.querySelectorAll('#cards>.card').forEach(cnTag);
+{const L=$('#links');if(L)new MutationObserver(()=>cnRemap(L)).observe(L,{childList:true,subtree:true})}
+{const _pa=paintAll;paintAll=function(){_pa();if(skOn())cnDone()}}
 /* ================= запуск ================= */
 (async()=>{setTheme(localStorage.theme||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'));buildDock();setTool('select');
   for(const b of await idb.all('boards'))boards[b.id]=b;
