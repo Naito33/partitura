@@ -280,15 +280,6 @@ function linkPop(anchor,its){closePops();const r=anchor.getBoundingClientRect();
   inp.onkeydown=e=>{if(e.key==='Enter')p.querySelector('.btn.pri').click()};document.body.append(p);posPop(p,r.left-140,r.bottom+8)}
 
 /* ================= вдохновение ================= */
-const PROMPTS=['Как бы это выглядело при бюджете в 10 раз меньше?','Что можно убрать, чтобы стало лучше?','Опишите проект тремя словами — и подберите референсы под них',
- 'Как решил бы эту задачу ребёнок?','Какой самый смелый вариант, который вы бы точно не стали делать? Почему?','Найдите референс из совсем другой области: архитектура, природа, кино',
- 'Что человек почувствует в первые 5 секунд?','Соедините две несвязанные карточки с этой доски — что получится?','Как это сделали бы в 1980-х? А в 2080-х?',
- 'Какое ограничение добавить специально, чтобы стало интереснее?','Нарисуйте худший вариант — что из него можно взять?','Сделайте версию проекта за 1 час',
- 'Какой цвет у этого проекта? А звук? А фактура?','Что сказал бы самый строгий критик?','10 вариантов названия за 2 минуты — без фильтра','Как объяснить идею без слов?',
- 'Что взять у лучшего конкурента — и что сделать ровно наоборот?','Какая одна деталь сделает проект запоминающимся?','Для кого это точно НЕ предназначено?',
- 'Что будет, если всё увеличить в 10 раз? А уменьшить?','Какую проблему вы решаете на самом деле?','Как бы это сделал ваш любимый автор или бренд?','Что здесь можно превратить в игру?',
- 'Какая метафора лучше всего описывает проект?','Чего пользователь боится — и как это снять?'];
-const WORDS='маяк,оригами,туман,неон,компас,янтарь,эхо,мозаика,спираль,ракушка,витраж,ветер,паутина,кристалл,трамвай,зеркало,сад,карусель,вулкан,фонарь,бумага,приливы,созвездие,лабиринт,пазл,шёлк,гравитация,ритм,мост,песок,пар,чертёж,ключ,поезд,окно,тень,магнит,бетон,пузырь,мёд,лёд,радио,зерно,кино,рынок,облако,коллаж,кофе,шахматы,перо,сканер,сигнал,гнездо,пульс,ткань,призма,дым,танец,роботы,полароид'.split(',');
 function topicOf(){const s=selItems()[0];return(s&&itemText(s).slice(0,60))||board()?.title||'проект'}
 function placeGroup(title,stickies,{cols=4,w=210,gap=24,frameW,target}={}){return batch(()=>{const[x,y]=target?(()=>{const r=itemBox(target);return[r.x+r.w+120,r.y]})():freeSpot();
   const rows=Math.ceil(stickies.length/cols),fw=frameW||cols*(w+gap)+gap,fh=rows*(170+gap)+gap+60;
@@ -298,48 +289,48 @@ function placeGroup(title,stickies,{cols=4,w=210,gap=24,frameW,target}={}){retur
 function focusArea(id){const el=elOf(id);if(!el)return;const W=vp.clientWidth,H=vp.clientHeight;const s=clamp(Math.min((W-80)/el.offsetWidth,(H-240)/el.offsetHeight),.2,1);
   animateTo({s,x:W/2-(el.offsetLeft+el.offsetWidth/2)*s,y:H/2-(el.offsetTop+el.offsetHeight/2)*s+20})}
 const INSP={
-  scamper:()=>{const t=topicOf(),tg=selItems()[0];placeGroup('SCAMPER: '+t,[['Заменить','Что можно заменить: материал, формат, аудиторию, канал?'],['Комбинировать','С чем объединить? Какие идеи слить вместе?'],['Адаптировать','Что позаимствовать из другой сферы или эпохи?'],['Изменить','Что увеличить, уменьшить, преувеличить, упростить?'],['Применить иначе','Где ещё и для кого это может пригодиться?'],['Убрать','Что удалить без потери сути? Что лишнее?'],['Перевернуть','Что если сделать наоборот или в другом порядке?']].map(([a,b],i)=>({text:`${a}\n${b}`,c:i%7+1})),{target:tg})},
-  hats:()=>{const t=topicOf();placeGroup('Шесть шляп: '+t,[['⚪ Факты','Что мы точно знаем? Каких данных не хватает?',7],['🔴 Чувства','Что подсказывает интуиция? Что нравится и пугает?',6],['⚫ Риски','Что может пойти не так? Слабые места?',5],['🟡 Выгоды','Почему это сработает? Лучший сценарий?',1],['🟢 Идеи','Новые варианты, альтернативы, «а что если»?',2],['🔵 Процесс','Что решаем, кто делает, какой следующий шаг?',3]].map(([a,b,c])=>({text:`${a}\n${b}`,c})),{cols:3,target:selItems()[0]})},
-  crazy8:()=>{batch(()=>{const f=placeGroup('Crazy 8s — 8 идей за 8 минут: '+topicOf(),[...Array(8)].map((_,i)=>({text:`${i+1}.`,c:1})),{cols:4});
-    addItem({type:'timer',title:'Crazy 8s',dur:8*60000,noFocus:true,noSelect:true},f.x+f.w+30,f.y)})},
-  reverse:()=>{const t=topicOf();placeGroup('Обратный штурм: '+t,[{text:`Как сделать «${t}» гарантированно провальным?\nПишите худшие идеи 👇`,c:6},{text:''},{text:''},{text:'Теперь переверните каждую плохую идею в хорошую ✨',c:2}],{cols:4})},
-  words:()=>addItem({type:'sticky',text:'Случайные ассоциации: '+[...WORDS].sort(()=>Math.random()-.5).slice(0,3).join(' · ')+'\nКак каждое слово связано с проектом?',c:4,noFocus:true},...spotNear(210)),
-  prompt:()=>addItem({type:'sticky',text:pick(PROMPTS),c:5,noFocus:true},...spotNear(210)),
   timer:m=>addItem({type:'timer',title:m===25?'Фокус (помидор)':'Таймер',dur:m*60000,noFocus:true},...spotNear(260))};
 const REFS=[['Pinterest','https://www.pinterest.com/search/pins/?q='],['Behance','https://www.behance.net/search/projects?search='],['Dribbble','https://dribbble.com/search/'],
   ['Unsplash','https://unsplash.com/s/photos/'],['Are.na','https://www.are.na/search/'],['Google Картинки','https://www.google.com/search?tbm=isch&q=']];
-function openInspire(){openWin('inspire','Вдохновение',renderInspire)}
-function renderInspire(body){const tile=(icon,t,s,fn)=>h('button',{className:'tile',onclick:fn,innerHTML:`<span class="ti">${ic(icon,17)}</span><span><b>${esc(t)}</b><small>${esc(s)}</small></span>`});
-  const hasAI=!!aiCfg().key;const sel=selItems();
-  body.append(h('div',{className:'sec'},'Генерация с ИИ'),hasAI?h('div',{className:'grid2'},
-      tile('spark','Идеи для доски','6 свежих идей с учётом всего, что на доске',()=>aiIdeas()),
-      tile('spark',sel.length?'Развить выделенное':'Развить карточку',sel.length?'Идеи вокруг выделенных карточек':'Сначала выделите карточку',()=>sel.length?aiIdeas(sel.map(i=>i.id)):toast('Выделите карточку на доске')),
-      tile('spark','Что упущено?','Слепые зоны, вопросы и риски',()=>aiGaps()),
-      tile('palette','Палитра по настроению','Опишите настроение — получите цвета',()=>{const m=prompt('Опишите настроение или тему:');if(m)aiPalette(m)}))
-    :h('button',{className:'tile',style:'width:100%',onclick:()=>{closeWin('inspire');openSettings()},innerHTML:`<span class="ti">${ic('spark',17)}</span><span><b>Подключить ИИ (Claude)</b><small>Добавьте ключ API в настройках — и ИИ будет генерировать идеи по вашей доске</small></span>`}),
-    h('div',{className:'sec'},'Техники'),h('div',{className:'grid2'},
-      tile('dice','SCAMPER','7 вопросов, чтобы развить идею',INSP.scamper),tile('user','Шесть шляп','Посмотреть с 6 сторон',INSP.hats),
-      tile('timer','Crazy 8s','8 идей за 8 минут + таймер',INSP.crazy8),tile('reset','Обратный штурм','Как всё испортить — и перевернуть',INSP.reverse),
-      tile('term','ASCII-арт','Галерея, текст и картинки в символы',e=>{const r=e.currentTarget.getBoundingClientRect();asciiMenu(r.left,r.bottom+4)}),
-      tile('bulb','Случайные слова','3 ассоциации для неожиданных связей',INSP.words),tile('msg','Вопрос-подсказка','Творческий вопрос на стикере',INSP.prompt)),
-    h('div',{className:'sec'},'Таймер для команды'),h('div',{className:'filters'},...[5,10,25].map(m=>h('button',{className:'chip',onclick:()=>INSP.timer(m)},m===25?'25 мин · помидор':m+' мин'))));
+function openInspire(){openWin('inspire','Референсы и таймер',renderInspire)}
+function renderInspire(body){body.append(h('div',{className:'sec'},'Таймер для команды'),h('div',{className:'filters'},...[5,10,25].map(m=>h('button',{className:'chip',onclick:()=>INSP.timer(m)},m===25?'25 мин · помидор':m+' мин'))));
   const q=h('input',{value:topicOf(),placeholder:'Что ищем?'});
   body.append(h('div',{className:'sec'},'Найти референсы'),h('div',{className:'inrow'},q),h('div',{className:'filters'},...REFS.map(([n,u])=>h('button',{className:'chip',onclick:()=>window.open(u+encodeURIComponent(q.value.trim()),'_blank','noopener')},n+' ↗'))),
     h('div',{className:'muted',style:'padding:2px'},'Понравившиеся картинки перетаскивайте прямо на доску.'))}
 
 /* ================= ИИ (Claude) ================= */
-const aiCfg=()=>JSON.parse(localStorage.ai||'{}');
+const AI_PROV={
+  anthropic:{l:'Claude',hint:'Ключ: console.anthropic.com → API Keys. Хранится только на этом устройстве и уходит только в api.anthropic.com.',ph:'sk-ant-…',models:['claude-opus-5-5','claude-sonnet-5-5','claude-haiku-5-5'],img:true},
+  openai:{l:'OpenAI',url:'https://api.openai.com/v1',hint:'Ключ: platform.openai.com → API keys. Хранится только на этом устройстве и уходит только в api.openai.com.',ph:'sk-…',models:['gpt-5','gpt-5-mini','gpt-4.1','gpt-4o'],img:true},
+  gemini:{l:'Gemini',url:'https://generativelanguage.googleapis.com/v1beta/openai',hint:'Ключ: aistudio.google.com → Get API key. Хранится только на этом устройстве и уходит только в Google.',ph:'AIza…',models:['gemini-2.5-pro','gemini-2.5-flash','gemini-2.5-flash-lite'],img:true},
+  groq:{l:'Groq',url:'https://api.groq.com/openai/v1',hint:'Ключ: console.groq.com → API Keys. Очень быстрые открытые модели. Картинки с доски не отправляются.',ph:'gsk_…',models:['llama-3.3-70b-versatile','openai/gpt-oss-120b','moonshotai/kimi-k2-instruct'],img:false},
+  openrouter:{l:'OpenRouter',url:'https://openrouter.ai/api/v1',hint:'Один ключ — модели разных компаний. Ключ: openrouter.ai → Keys. Модель пишется как «компания/модель».',ph:'sk-or-…',models:['openrouter/auto','anthropic/claude-sonnet-5.5','openai/gpt-5','google/gemini-2.5-pro','deepseek/deepseek-chat'],img:true},
+  local:{l:'Локальная',url:'http://localhost:11434/v1',hint:'Без ключа и интернета. Ollama: адрес http://localhost:11434/v1, запустите с OLLAMA_ORIGINS=* . LM Studio: http://localhost:1234/v1, включите CORS в настройках сервера.',models:['llama3.1','qwen2.5','gemma3','mistral'],img:false,nokey:true}};
+function aiStore(){let s={};try{s=JSON.parse(localStorage.ai||'{}')}catch{}if(!s.prov){s={prov:'anthropic',keys:{anthropic:s.key||''},models:{anthropic:s.model||''},urls:{}}}s.keys??={};s.models??={};s.urls??={};return s}
+const aiCfg=()=>{const s=aiStore(),p=AI_PROV[s.prov]?s.prov:'anthropic',P=AI_PROV[p];return{prov:p,P,key:P.nokey?'local':(s.keys[p]||''),model:s.models[p]||P.models[0],url:(s.urls[p]||P.url||'').replace(/\/+$/,'')}};
 let sdkP=null;
-async function aiClient(){const c=aiCfg();if(!c.key){openSettings();throw new Error('Добавьте ключ API Claude в настройках')}
+async function aiClient(){const c=aiCfg();if(!c.key){openSettings();throw new Error('Добавьте ключ API в настройках')}
   sdkP??=import('https://esm.sh/@anthropic-ai/sdk');const{default:Anthropic}=await sdkP;return new Anthropic({apiKey:c.key,dangerouslyAllowBrowser:true})}
 const SYS='Ты — помощник в приложении-доске для творческих проектов и управления задачами. Отвечай по-русски, конкретно и по делу, опираясь на содержимое доски пользователя. Без вступлений и общих слов. Пиши коротко: карточки на доске маленькие.';
-async function aiCall({text,images=[],schema,effort='medium'}){const client=await aiClient();const model=aiCfg().model||'claude-opus-5-5';
+async function aiCall(o){const c=aiCfg();if(c.prov!=='anthropic')return aiCallCompat(o,c);return aiCallClaude(o)}
+async function aiCallClaude({text,images=[],schema,effort='medium'}){const client=await aiClient();const model=aiCfg().model||'claude-opus-5-5';
   const output_config={effort};if(schema)output_config.format={type:'json_schema',schema};
   const params={model,max_tokens:16000,system:SYS,messages:[{role:'user',content:[...images.map(im=>({type:'image',source:{type:'base64',media_type:im.type,data:im.data}})),{type:'text',text}]}],output_config};
   let res;try{res=model==='claude-haiku-5-5'?await client.messages.create(params):await client.beta.messages.create({...params,betas:['server-side-fallback-2026-07-01'],fallbacks:'default'})}
   catch(e){throw new Error(e?.status===401?'Ключ API не подходит':e?.status===429?'Слишком много запросов — попробуйте через минуту':e?.status===400&&/credit/i.test(e?.message||'')?'На аккаунте Anthropic закончились средства':(e?.message||'Ошибка соединения с ИИ'))}
   if(res.stop_reason==='refusal')throw new Error('ИИ отказался отвечать на этот запрос');
   const txt=res.content.filter(b=>b.type==='text').map(b=>b.text).join('\n');return schema?JSON.parse(txt):txt}
+async function aiCallCompat({text,images=[],schema},c){if(!c.key){openSettings();throw new Error('Добавьте ключ API в настройках')}
+  const imgs=c.P.img?images:[];const user=imgs.length?[...imgs.map(im=>({type:'image_url',image_url:{url:`data:${im.type};base64,${im.data}`}})),{type:'text',text}]:text;
+  const sys=SYS+(schema?'\nОтветь только JSON-объектом строго по этой JSON-схеме, без пояснений и без markdown: '+JSON.stringify(schema):'');
+  const body={model:c.model,messages:[{role:'system',content:sys},{role:'user',content:user}]};
+  const hd={'Content-Type':'application/json'};if(!c.P.nokey)hd.Authorization='Bearer '+c.key;if(c.prov==='openrouter'){hd['HTTP-Referer']=location.origin;hd['X-Title']='Partitura'}
+  const go=async b=>{let r;try{r=await fetch(c.url+'/chat/completions',{method:'POST',headers:hd,body:JSON.stringify(b)})}catch{throw new Error(c.prov==='local'?'Нет связи с локальным сервером — он запущен и разрешает запросы с этого сайта (CORS)?':'Ошибка соединения с '+c.P.l)}
+    const j=await r.json().catch(()=>({}));if(!r.ok){const m=j.error?.message||j.message||('HTTP '+r.status);const e=new Error(r.status===401||r.status===403?'Ключ API не подходит':r.status===429?'Слишком много запросов — попробуйте через минуту':r.status===404?'Модель «'+c.model+'» не найдена':m);e.status=r.status;throw e}return j};
+  let j;if(schema){try{j=await go({...body,response_format:{type:'json_schema',json_schema:{name:'answer',strict:true,schema}}})}catch(e){if(e.status!==400&&e.status!==422)throw e;
+    try{j=await go({...body,response_format:{type:'json_object'}})}catch(e2){if(e2.status!==400&&e2.status!==422)throw e2;j=await go(body)}}}else j=await go(body);
+  const txt=j.choices?.[0]?.message?.content;const s=Array.isArray(txt)?txt.map(p=>p.text||'').join(''):(txt||'');if(!s)throw new Error('ИИ вернул пустой ответ');
+  if(!schema)return s;const m=s.replace(/```(?:json)?/g,'').match(/\{[\s\S]*\}/);try{return JSON.parse(m?m[0]:s)}catch{throw new Error('ИИ ответил не по формату — попробуйте другую модель')}}
 const arr=(props)=>({type:'array',items:props});
 const obj=(props)=>({type:'object',properties:props,required:Object.keys(props),additionalProperties:false});
 const STR={type:'string'};
@@ -362,7 +353,7 @@ async function boardImages(b,ids,max=4){const its=(ids?ids.map(i=>b.items[i]):li
 async function aiRun(label,fn){openAI();const w=wins.ai;w._busy=label;w._out=null;renderWin('ai',true);
   try{w._out=await fn()}catch(e){w._out=h('div',{className:'empty',style:'color:var(--bad)'},e.message)}w._busy=null;if(wins.ai)renderWin('ai',true)}
 function openAI(o={}){const w=openWin('ai','ИИ-помощник',renderAI);if(o.ids){w._ids=o.ids}else if(!w._ids)w._ids=null;renderWin('ai',true)}
-function renderAI(body,w){if(!aiCfg().key){body.append(h('div',{className:'empty'},'Подключите Claude: нужен ключ API (console.anthropic.com → API Keys). Ключ хранится только на этом устройстве.'),
+function renderAI(body,w){if(!aiCfg().key){body.append(h('div',{className:'empty'},'Подключите ИИ: выберите сервис и добавьте ключ API. Подойдут Claude, OpenAI, Gemini, Groq, OpenRouter или локальная модель.'),
   h('div',{style:'text-align:center'},h('button',{className:'btn pri',onclick:()=>{closeWin('ai');openSettings()}},'Открыть настройки')));return}
   const ids=w._ids?.filter(id=>board()?.items[id]&&!board().items[id].del);
   body.append(h('div',{className:'ctx2',onclick:()=>{w._ids=null;renderWin('ai',true)},title:ids?.length?'Нажмите, чтобы анализировать всю доску':''},h('div',{className:'muted'},'Контекст'),
@@ -403,12 +394,13 @@ function aiTasks(ids){aiRun('Составляю план…',async()=>{const b=b
   const rows=r.tasks.map(t=>({id:uid(),text:t.text,done:false,due:new Date(now()+Math.max(0,t.days)*864e5).toISOString().slice(0,10)}));
   const it=addItem({type:'todo',title:r.title,rows,noFocus:true},...spotNear());if(ids?.length===1)addConn(ids[0],it.id,'arrow');
   return h('div',{},h('h4',{},'Чек-лист добавлен на доску'),h('ul',{},...rows.map(x=>h('li',{},x.text+' · до '+fmtDate(x.due)))))})}
-async function aiPalette(mood){if(!aiCfg().key){openSettings();return toast('Добавьте ключ API Claude в настройках')}toast('Подбираю цвета…');
+async function aiPalette(mood){if(!aiCfg().key){openSettings();return toast('Добавьте ключ API в настройках')}toast('Подбираю цвета…');
   try{const r=await aiCall({text:`Подбери гармоничную палитру из 5 цветов (HEX, формат #rrggbb) для настроения: «${mood}». Дай короткое название палитры.`,schema:obj({name:STR,colors:arr(STR)})});
     const cols=r.colors.filter(c=>/^#[0-9a-f]{6}$/i.test(c)).slice(0,6);if(!cols.length)throw new Error('ИИ вернул неверные цвета');addItem({type:'palette',title:r.name,colors:cols,noFocus:true},...spotNear())}
   catch(e){toast(e.message)}}
 
 /* ================= шаблоны ================= */
+const PROMPTS=['Что можно убрать, чтобы стало лучше?','Какую проблему мы решаем на самом деле?','Какая одна деталь сделает проект запоминающимся?','Что сказал бы самый строгий критик?','Для кого это точно не предназначено?','Чего пользователь боится — и как это снять?'];
 const iso=d=>new Date(now()+d*864e5).toISOString().slice(0,10);
 const task=(text,o={})=>({id:uid(),text,...o});
 const TEMPLATES={
@@ -529,13 +521,20 @@ function rtCursorsClear(){for(const c of Object.values(RT.curs))c.el.style.opaci
 
 /* ================= настройки, импорт/экспорт, верхняя панель ================= */
 function openSettings(){$('#sCrt').checked=localStorage.crt==='1';$('#sPlate').checked=localStorage.imgPlate==='1';$('#sKinds').checked=localStorage.kinds!=='0';$('#sName').value=me();$('#sOwner').value=cfg.owner||'';$('#sRepo').value=cfg.repo||'';$('#sToken').value=cfg.token||'';$('#sLive').checked=liveOn();
-  const a=aiCfg();$('#sAiKey').value=a.key||'';$('#sAiModel').value=a.model||'claude-opus-5-5';$('#setMsg').textContent='';$('#settings').showModal()}
+  {const st=aiStore();aiSetUI(st.prov||'anthropic',st)}$('#setMsg').textContent='';$('#settings').showModal()}
 $('#sClose').onclick=()=>$('#settings').close();
+let aiDraft=null,aiCur='anthropic';
+function aiSetUI(p,st){aiDraft=st;aiCur=p;const P=AI_PROV[p];$('#sAiProv').value=p;$('#sAiHint').textContent=P.hint;$('#sAiKeyRow').hidden=!!P.nokey;$('#sAiUrlRow').hidden=p!=='local';
+  $('#sAiKey').value=st.keys[p]||'';$('#sAiKey').placeholder=P.ph||'';$('#sAiUrl').value=st.urls[p]||'';$('#sAiModel').value=st.models[p]||'';$('#sAiModel').placeholder=P.models[0];
+  $('#sAiModels').replaceChildren(...P.models.map(m=>h('option',{value:m})))}
+function aiGrab(){const p=aiCur,st=aiDraft||aiStore();st.keys[p]=$('#sAiKey').value.trim();st.models[p]=$('#sAiModel').value.trim();if(p==='local')st.urls[p]=$('#sAiUrl').value.trim();return st}
+$('#sAiProv').addEventListener('change',e=>aiSetUI(e.target.value,aiGrab()));
+function aiSaveUI(){const st=aiGrab();st.prov=$('#sAiProv').value;delete st.key;delete st.model;localStorage.ai=JSON.stringify(st)}
 $('#sOff').onclick=()=>{cfg={};localStorage.cfg='{}';rtStop();setSync('off');$('#settings').close();toast('Синхронизация отключена')};
 $('#sSave').onclick=async()=>{const name=$('#sName').value.trim();if(name!==me()){localStorage.myName=name;updatePeople();paintMeta()}
   localStorage.crt=$('#sCrt')?.checked?'1':'0';setTheme(localStorage.theme);
   localStorage.imgPlate=$('#sPlate').checked?'1':'0';localStorage.kinds=$('#sKinds').checked?'1':'0';document.body.classList.toggle('nokinds',localStorage.kinds==='0');
-  localStorage.ai=JSON.stringify({key:$('#sAiKey').value.trim(),model:$('#sAiModel').value});
+  aiSaveUI();
   const lv=$('#sLive').checked;localStorage.live=lv?'1':'0';if(!lv)rtStop();
   const c={owner:$('#sOwner').value.trim(),repo:$('#sRepo').value.trim(),token:$('#sToken').value.trim()};const m=$('#setMsg');
   if(!c.owner&&!c.repo&&!c.token){$('#settings').close();toast('Сохранено');return}
@@ -1126,7 +1125,7 @@ function applyHud(){const a=HUD_ACC[localStorage.hudAcc]||HUD_ACC.amber;const r=
 applyHud();THN.term='HUD';
 (()=>{const ck=h('span',{id:'hudclock'});$('#brand').after(ck);const sid=Math.random().toString(16).slice(2,6).toUpperCase();
   const tick=()=>{const d=new Date();ck.textContent=`SESSION ${sid} // ${d.toLocaleTimeString('ru',{hour12:false})}`};tick();setInterval(tick,1000)})();
-(()=>{const host=$('#sCrt').closest('label');const box=h('div',{},h('label',{},'Цвет интерфейса в теме HUD'),h('div',{className:'hudsw'},...Object.entries(HUD_ACC).map(([k,[c,c2,l]])=>{
+(()=>{return;const host=$('#sCrt').closest('label');const box=h('div',{},h('label',{},'Цвет интерфейса в теме HUD'),h('div',{className:'hudsw'},...Object.entries(HUD_ACC).map(([k,[c,c2,l]])=>{
   const b=h('button',{type:'button',className:(localStorage.hudAcc||'amber')===k?'on':'',onclick:()=>{localStorage.hudAcc=k;applyHud();box.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));drawLinks()}},h('i',{style:`background:linear-gradient(135deg,${c} 50%,${c2} 50%)`}),l);return b})));host.after(box)})();
 async function addDotQuick(src,o={},x,y){const sc=await dotSource(src);if(!sc)return toast('Не удалось прочитать источник');const opt={...DOT_DEF,...o,isText:src.type==='text'};
   const c=dotRender(sc,opt);if(x==null)[x,y]=spotNear(Math.min(560,c.width/1.6));const it=await dotToItem(c,{src,o:opt},x,y);if(it)setSel([it.id]);return it}
@@ -1537,7 +1536,7 @@ function skDraw(t){const x=skCv.getContext('2d'),W=skW,H=skHh,st=W<700?9:11,sc=1
     const lv=skS(.36,.7,h),g=h*13,cont=Math.abs(g-Math.floor(g)-.5)>.43;let a=.06+.46*lv+(cont?.2*skS(.4,.6,h):0);if(a<.075)continue;
     const s=.5+1.45*lv;if(cont&&h>.68){hot.push(i,j,s+.3);continue}buckets[Math.min(SKB-1,a*SKB/.72|0)].push(i,j,s)}
   for(let b=0;b<SKB;b++){const L=buckets[b];if(!L.length)continue;x.fillStyle=`rgba(214,209,198,${((b+.5)*.72/SKB).toFixed(3)})`;x.beginPath();for(let k=0;k<L.length;k+=3){x.moveTo(L[k]+L[k+2],L[k+1]);x.arc(L[k],L[k+1],L[k+2],0,6.2832)}x.fill()}
-  if(hot.length){x.fillStyle='rgba(226,86,29,.62)';x.beginPath();for(let k=0;k<hot.length;k+=3){x.moveTo(hot[k]+hot[k+2],hot[k+1]);x.arc(hot[k],hot[k+1],hot[k+2],0,6.2832)}x.fill()}}
+  if(hot.length){x.fillStyle=`rgba(${window.cnHot||'226,86,29'},.62)`;x.beginPath();for(let k=0;k<hot.length;k+=3){x.moveTo(hot[k]+hot[k+2],hot[k+1]);x.arc(hot[k],hot[k+1],hot[k+2],0,6.2832)}x.fill()}}
 function skLoop(now){skRaf=0;if(!skOn()||document.hidden)return;if(now-skLast>=66){skLast=now;skDraw((now-skT0)/1000)}if(!skStill.matches)skRaf=requestAnimationFrame(skLoop)}
 function skApply(){if(!skOn()){cancelAnimationFrame(skRaf);skRaf=0;return}skConcrete();if(!skFA){skFA=skField(11,5);skFB=skField(503,4)}skSize();skLast=0;
   if(skStill.matches)skDraw(0);else if(!skRaf)skRaf=requestAnimationFrame(skLoop)}
@@ -1573,6 +1572,174 @@ new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.nod
 document.querySelectorAll('#cards>.card').forEach(cnTag);
 {const L=$('#links');if(L)new MutationObserver(()=>cnRemap(L)).observe(L,{childList:true,subtree:true})}
 {const _pa=paintAll;paintAll=function(){_pa();if(skOn())cnDone()}}
+
+/* ================= v32: больше звуков ================= */
+Object.assign(SFX,{
+  hover:()=>tone(2400,.018,{vol:.035,type:'sine'}),
+  pop:()=>{tone(740,.07,{vol:.14,type:'triangle'});swoosh(.09,1200,2600,{vol:.05})},
+  popx:()=>tone(620,.06,{vol:.1,to:480,type:'triangle'}),
+  pick:()=>{tone(520,.05,{vol:.14,to:640,type:'triangle'});swoosh(.06,800,1600,{vol:.05})},
+  place:()=>{tone(180,.09,{vol:.26,to:120,type:'sine'});tone(1400,.03,{vol:.05,at:.01})},
+  zin:()=>tone(900,.05,{vol:.08,to:1200}),
+  zout:()=>tone(900,.05,{vol:.08,to:680}),
+  sel:()=>tone(1650,.03,{vol:.08,type:'triangle'}),
+  link:()=>{tone(440,.08,{vol:.16,to:880});tone(1320,.12,{vol:.1,at:.07})},
+  pen:()=>swoosh(.12,2200,3400,{vol:.05}),
+  note:()=>{tone(988,.09,{vol:.1,type:'triangle'});tone(1318,.12,{vol:.07,at:.06,type:'triangle'})},
+  sync:()=>{tone(660,.06,{vol:.07});tone(990,.09,{vol:.06,at:.05})},
+  syncerr:()=>{tone(300,.12,{vol:.16,type:'triangle',to:220})},
+  prio:()=>{tone(140,.12,{vol:.3,to:90});swoosh(.08,600,300,{vol:.1})},
+  stamp:()=>{tone(110,.14,{vol:.34,to:70});swoosh(.05,3000,900,{vol:.12,at:.01})},
+  color:()=>{[880,1108,1318].forEach((f,i)=>tone(f,.08,{vol:.07,at:i*.03,type:'triangle'}))},
+  shutter:()=>{swoosh(.05,4000,1500,{vol:.18});swoosh(.05,1500,4000,{vol:.14,at:.07})},
+  aigo:()=>{[330,415,494].forEach((f,i)=>tone(f,.35,{vol:.06,at:i*.08,atk:.05}))},
+  aidone:()=>{[523,784,1046].forEach((f,i)=>tone(f,.3,{vol:.1,at:i*.06,type:'triangle'}))},
+  type:()=>tone(1500+Math.random()*900,.014,{vol:.05,type:'square'}),
+  enter:()=>{tone(620,.05,{vol:.12,type:'square'});tone(930,.06,{vol:.08,at:.04,type:'square'})},
+  search:()=>swoosh(.16,700,2600,{vol:.1}),
+  palette:()=>{[392,523,659,784].forEach((f,i)=>tone(f,.25,{vol:.08,at:i*.05,type:'triangle'}))}
+});
+{const _s=sfx;sfx=function(k){if(k==='hover'||k==='type'){if(localStorage.sfx==='0')return;try{sfxInit();if(sfxCtx.state==='suspended')return;sfxBus.out.gain.value=+(localStorage.sfxVol||.6)*.9;SFX[k]()}catch{}return}return _s(k)}}
+let snHov=0;document.addEventListener('pointerover',e=>{const b=e.target.closest?.('#dock button,#top button,.pop button,.tile,.chip,.gsel button,.cnpal button');if(!b||b===snHov)return;snHov=b;sfx('hover')},true);
+{const _m=menu;menu=function(...a){const r=_m.apply(this,a);sfx('pop');return r}}
+{const _t=toast;toast=function(...a){const r=_t.apply(this,a);if(lqBootDone)sfx('note');return r}}
+{let last='';const _ss=setSync;setSync=function(st,...a){const r=_ss.call(this,st,...a);if(st!==last){if(st==='ok'&&last==='busy')sfx('sync');else if(st==='err')sfx('syncerr');last=st}return r}}
+{const _p=setPrio;setPrio=function(its,p,...a){const r=_p.call(this,its,p,...a);sfx(p?'prio':'popx');return r}}
+{const _c=addConn;addConn=function(...a){const r=_c.apply(this,a);if(lqBootDone)sfx('link');return r}}
+{const _cp=colorPop;colorPop=function(...a){const r=_cp.apply(this,a);sfx('pop');return r}}
+document.addEventListener('click',e=>{if(e.target.closest?.('.pop.colors button,.cpop button,.swatches button'))sfx('color')},true);
+{const _si=storeImage;storeImage=async function(...a){const r=await _si.apply(this,a);sfx('shutter');return r}}
+{const _os=openSearch;openSearch=function(...a){sfx('search');return _os.apply(this,a)}}
+{const _ar=aiRun;aiRun=async function(...a){sfx('aigo');await _ar.apply(this,a);sfx(wins.ai?._out&&!String(wins.ai._out.getAttribute?.('style')||'').includes('--bad')?'aidone':'err')}}
+{const _sel=setSel;let ln=0;setSel=function(ids,...a){const r=_sel.call(this,ids,...a);const n=ids?.length||0;if(n&&n!==ln&&lqBootDone&&!document.body.classList.contains('dragging'))sfx('sel');ln=n;return r}}
+/* перетаскивание, рисование, масштаб */
+let snDrag=false;
+new MutationObserver(()=>{const d=document.body.classList.contains('dragging');if(d&&!snDrag)sfx('pick');if(!d&&snDrag)sfx('place');snDrag=d}).observe(document.body,{attributes:true,attributeFilter:['class']});
+document.addEventListener('pointerdown',e=>{if(document.body.dataset.tool==='pen'&&e.target.closest?.('#vp,#cards'))sfx('pen')},true);
+let snZ=0,snZt=0;document.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey&&!e.target.closest?.('#vp'))return;const t=performance.now();if(t-snZt<140)return;snZt=t;if(e.ctrlKey||e.metaKey||document.body.classList.contains('wheelzoom'))sfx(e.deltaY<0?'zin':'zout')},{passive:true,capture:true});
+/* консоль: печатная машинка */
+document.addEventListener('keydown',e=>{if(!e.target.closest?.('#cli'))return;if(e.key==='Enter')sfx('enter');else if(e.key.length===1||e.key==='Backspace')sfx('type')},true);
+/* «принято» и приоритет на этикетках — штамп */
+{const _d=cnDone;cnDone=function(){const before=new Set([...document.querySelectorAll('#cards>.card[data-done]')].map(e=>e.dataset.id));_d();
+  if(lqBootDone)for(const e of document.querySelectorAll('#cards>.card[data-done]'))if(!before.has(e.dataset.id)){sfx('stamp');break}}}
+
+/* ================= v32: палитра интерфейса ================= */
+const CN_PAL={orange:['#e2561d','Сигнальный оранжевый'],yellow:['#e3b23c','Жёлтая разметка'],khaki:['#8fa86a','Хаки'],steel:['#6f9ec4','Холодная сталь'],rust:['#c2453a','Ржавчина'],bone:['#d3d0c8','Кость — без цвета']};
+window.cnHot='226,86,29';
+function cnApplyPal(k,loud){if(!CN_PAL[k])k='orange';localStorage.cnPal=k;const c=CN_PAL[k][0],r=document.documentElement.style;r.setProperty('--orn',c);r.setProperty('--acc',c);
+  window.cnHot=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)).join(',');document.querySelector('meta[name=theme-color]')?.setAttribute('content','#1f1f1e');
+  document.querySelectorAll('.cnpal button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));skLast=0;if(loud){sfx('palette');toast('Цвет: '+CN_PAL[k][1])}}
+cnApplyPal(localStorage.cnPal||'orange');
+(()=>{const host=$('#sName')?.nextElementSibling;if(!host)return;const box=h('div',{},h('label',{},'Цвет интерфейса'),h('div',{className:'cnpal'},...Object.entries(CN_PAL).map(([k,[c,l]])=>{
+  const b=h('button',{type:'button',title:l,onclick:()=>cnApplyPal(k,true)},h('i',{style:`background:${c}`}),h('span',{},l));b.dataset.k=k;return b})));host.after(box);cnApplyPal(localStorage.cnPal||'orange')})();
+
+/* ================= v32: номера карточек со смыслом ================= */
+/* № — порядковый номер карточки на доске (по времени создания, не меняется); иероглиф — состояние */
+const CN_K={'急':'срочно — важность «Необходимо»','遅':'просрочено — дедлайн или срок задачи прошёл','済':'готово — все задачи закрыты','新':'новая — создана за последние сутки'};
+const cnNumbered=it=>it&&!it.del&&!it.type.startsWith('_')&&!['draw','pin'].includes(it.type);
+function cnNumber(b){if(!b)return;let max=0;const need=[];for(const it of Object.values(b.items||{})){if(!cnNumbered(it))continue;if(it.no)max=Math.max(max,it.no);else need.push(it)}
+  if(!need.length)return;need.sort((a,c)=>(a.cat||a.at||0)-(c.cat||c.at||0)||(a.id<c.id?-1:1));for(const it of need)it.no=++max;touch(b)}
+const cnToday=()=>new Date().toISOString().slice(0,10);
+function cnTasks(it){return it.type==='todo'?(it.rows||[]):it.type==='kanban'?(it.cols||[]).flatMap(c=>c.tasks||[]):[]}
+function cnState(it,b){if(it.prio==='must')return'急';const td=cnToday();
+  if((it.type==='deadline'&&it.date&&it.date<td)||cnTasks(it).some(t=>t.due&&!t.done&&t.due<td))return'遅';
+  try{if((it.type==='todo'||it.type==='kanban')&&tasksOf(it).length&&progressOf(it,b)>=1)return'済'}catch{}
+  if(it.cat&&Date.now()-it.cat<864e5)return'新';return''}
+function cnMark(el,it,b){if(!it)return;el.dataset.n=String(it.no||0).padStart(3,'0');const k=cnState(it,b);el.dataset.k=k?k+' ':''}
+{const _ct=cnTag;cnTag=function(el){_ct(el);const b=board();cnMark(el,b?.items?.[el.dataset.id],b)}}
+{const _pa=paintAll;paintAll=function(){const b=board();cnNumber(b);_pa();if(skOn()&&b)for(const el of document.querySelectorAll('#cards>.card')){const it=b.items[el.dataset.id];cnMark(el,it,b)}}}
+const cnByNo=n=>{const b=board();return Object.values(b?.items||{}).find(i=>cnNumbered(i)&&i.no===+n)};
+
+/* ================= v32: консоль ================= */
+delete CMDS.theme;delete CMDS.accent;delete CMDS.art;
+Object.assign(CMDS,{cards:'карточки доски с номерами и состоянием',go:'go <№> или #<№> — показать карточку',done:'done <№> — закрыть все задачи в карточке',prio:'prio <№> must|should|nope|0 — важность',
+  del:'del <№> — удалить карточку (Ctrl+Z вернёт)',legend:'что значат номера и иероглифы',color:'color '+Object.keys(CN_PAL).join('|')+' — цвет интерфейса',
+  ai:'ai <вопрос> — спросить ИИ о доске',agent:'agent '+Object.keys(AI_PROV).join('|')+' [модель] — выбрать ИИ'});
+{const _run=cliRun;cliRun=function(line){const raw=line.trim();let[c,...rest]=raw.split(/\s+/);c=(c||'').toLowerCase();let arg=rest.join(' ');
+  if(/^#\d+$/.test(c)){arg=c.slice(1);c='go'}
+  const H=['cards','go','done','prio','del','legend','color','ai','agent','theme','accent','mood','art'];if(!H.includes(c))return _run(line);
+  CLI.hist.unshift(raw);CLI.hist=CLI.hist.slice(0,60);localStorage.cliHist=JSON.stringify(CLI.hist);CLI.hi=-1;cliPrint(cliPs()+' '+raw,'m');
+  const out=(t,cls)=>cliPrint(t,cls),b=board(),need=()=>{const it=cnByNo(rest[0]??arg);if(!it){out('нет карточки №'+(rest[0]??arg)+' — cards покажет список','e');sfx('err')}return it};
+  try{switch(c){
+    case'cards':{const its=Object.values(b.items).filter(cnNumbered).sort((x,y)=>x.no-y.no);if(!its.length){out('на доске нет карточек','e');break}
+      for(const i of its){const k=cnState(i,b);out(`  ${String(i.no).padStart(3,'0')} ${k||'·'}  ${(TYPES[i.type]?.name||i.type).padEnd(10)} ${cardLabel(i).replace(/^[^:]+:\s*/,"").replace(/\s+/g," ").slice(0,52)}`,k==='急'||k==='遅'?'e':k==='済'?'m':'')}
+      out('go <№> — показать · legend — что значат иероглифы','m');break}
+    case'go':{const it=need();if(!it)break;focusCard(it.id);setSel([it.id]);out('→ №'+it.no+' '+cardLabel(it).slice(0,50),'a');break}
+    case'done':{const it=need();if(!it)break;if(it.type==='todo'){edit(it,()=>{for(const r of it.rows||[])r.done=true});rerenderCard(it.id);out('済 №'+it.no+' — все задачи закрыты','a')}
+      else if(it.type==='kanban'){const cols=it.cols||[];const L=cols[cols.length-1];if(!L){out('в канбане нет колонок','e');break}edit(it,()=>{for(const col of cols.slice(0,-1)){L.tasks.push(...(col.tasks||[]));col.tasks=[]}});rerenderCard(it.id);out('済 №'+it.no+' — всё перенесено в «'+(L.title||'последнюю колонку')+'»','a')}
+      else{out('done работает для чек-листов и канбанов','e');sfx('err')}paintAll();break}
+    case'prio':{const it=cnByNo(rest[0]);if(!it){out('prio <№> must|should|nope|0','e');break}const p=rest[1];if(!['must','should','nope','0'].includes(p)){out('важность: must | should | nope | 0','e');break}
+      setPrio([it],p==='0'?null:p);out('№'+it.no+' → '+(p==='0'?'без оценки':PRIO[p].l),'a');break}
+    case'del':{const it=need();if(!it)break;setSel([it.id]);deleteSel();out('✕ №'+it.no+' удалена · Ctrl+Z вернёт','a');break}
+    case'legend':out('НОМЕРА','a');out('  № — порядковый номер карточки на этой доске: по времени создания, не меняется и не повторяется.');out('  Он же стоит в штрихкоде P-№. Обращайтесь по нему: go 12, done 12, prio 12 must.');
+      out('ИЕРОГЛИФЫ — СОСТОЯНИЕ','a');for(const[k,v]of Object.entries(CN_K))out(`  ${k}  ${v}`);out('  без знака — всё спокойно','m');break;
+    case'color':case'theme':case'accent':case'mood':{if(!CN_PAL[arg]){out('color '+Object.keys(CN_PAL).join(' | '),'e');break}cnApplyPal(arg,true);out('цвет: '+CN_PAL[arg][1],'a');break}
+    case'art':{if(!arg){out('art <текст>','e');break}addDotQuick({type:'text',v:arg},{pal:'amber',cols:Math.min(180,Math.max(60,arg.length*14)),cell:6});out('▦ точечный арт: '+arg,'a');break}
+    case'agent':{const p=(rest[0]||'').toLowerCase();if(!AI_PROV[p]){const c0=aiCfg();out('сейчас: '+c0.P.l+' · '+c0.model,'a');out('agent '+Object.keys(AI_PROV).join(' | ')+' [модель]','m');break}
+      const st=aiStore();st.prov=p;if(rest[1])st.models[p]=rest[1];localStorage.ai=JSON.stringify(st);const c1=aiCfg();out('ИИ: '+c1.P.l+' · '+c1.model+(c1.key?'':' — добавьте ключ в настройках'),c1.key?'a':'e');break}
+    case'ai':{if(!arg){out('ai <вопрос>','e');break}const c2=aiCfg();if(!c2.key){out('ИИ не подключён — настройки или agent <сервис>','e');break}out('… '+c2.P.l+' думает','m');sfx('aigo');
+      aiCall({text:`${outline(board())}\n\nВопрос: ${arg}\nОтветь коротко, до 8 строк, без markdown.`}).then(t=>{for(const l of String(t).split('\n'))if(l.trim())out('  '+l.replace(/\*\*/g,''));sfx('aidone')}).catch(e=>{out(e.message,'e');sfx('err')});break}
+  }}catch(err){out('ошибка: '+err.message,'e')}}}
+
+/* ================= v32: права доступа к доскам ================= */
+/* Права хранятся в самой доске (скрытая запись «acl») и наследуются поддосками.
+   Работают внутри Partitura: GitHub даёт соавтору доступ ко всему репозиторию, поэтому это защита от случайных правок, а не секретность. */
+const ROLES={admin:'Админ — меняет права',edit:'Редактор',view:'Только просмотр',none:'Нет доступа'};
+let ghLogin=(()=>{try{const g=JSON.parse(localStorage.ghLogin||'{}');return g.t===(cfg.token||'').slice(-6)?g.l:''}catch{return''}})();
+async function aclWhoAmI(){if(!cfg.token)return'';if(ghLogin)return ghLogin;try{const r=await fetch('https://api.github.com/user',{headers:{Authorization:'Bearer '+cfg.token,Accept:'application/vnd.github+json'}});
+  if(r.ok){ghLogin=((await r.json()).login||'').toLowerCase();localStorage.ghLogin=JSON.stringify({t:cfg.token.slice(-6),l:ghLogin});aclRefresh()}}catch{}return ghLogin}
+const aclItem=b=>{const a=b?.items?.acl;return a&&!a.del&&a.type==='_acl'?a:null};
+function aclOf(b){let x=b,i=0;while(x&&i++<20){const a=aclItem(x);if(a)return{a,from:x};x=x.parent&&boards[x.parent]}return null}
+const aclOwner=()=>!cfg.token||!cfg.owner||(ghLogin&&ghLogin===cfg.owner.toLowerCase());
+function myRole(b){if(aclOwner())return'owner';if(!ghLogin)return'edit';const f=aclOf(b);if(!f)return'edit';return f.a.roles?.[ghLogin]||f.a.def||'edit'}
+const canManage=b=>['owner','admin'].includes(myRole(b)),canEdit=b=>['owner','admin','edit'].includes(myRole(b)),canSee=b=>myRole(b)!=='none';
+/* только просмотр: ничего не сохраняется и не отправляется */
+{const _t=touch;touch=function(b,...a){if(b&&!canEdit(b)&&!touch.force)return;return _t.call(this,b,...a)}}
+function aclRO(){const b=board();const ro=!!b&&!canEdit(b);document.body.classList.toggle('ro',ro);if(ro){for(const e of document.querySelectorAll('#cards [contenteditable]'))e.contentEditable='false';
+  for(const e of document.querySelectorAll('#cards :is(input,textarea,select,button.cb)'))e.disabled=true}const t=$('#boardTitle');if(t)t.readOnly=ro;$('#roBadge')?.toggleAttribute('hidden',!ro)}
+{const _pa=paintAll;paintAll=function(){_pa();aclRO()}}
+{const _cd=cardDown;cardDown=function(e,...a){if(document.body.classList.contains('ro')&&e.button!==1){e.stopPropagation();return}return _cd.call(this,e,...a)}}
+const roBlock=e=>{if(!document.body.classList.contains('ro'))return;if(e.target.closest?.('dialog,#cli,.win,#drawer,#search,input:not(#cards input)'))return;e.preventDefault();e.stopImmediatePropagation()};
+for(const ev of['paste','drop','dblclick'])addEventListener(ev,roBlock,true);
+addEventListener('contextmenu',e=>{if(e.target.closest?.('#vp,#cards'))roBlock(e)},true);
+addEventListener('keydown',e=>{if(!document.body.classList.contains('ro')||e.target.closest?.('input,textarea,[contenteditable=true],dialog,#cli'))return;
+  const k=e.key.toLowerCase();if(['delete','backspace'].includes(k)||((e.ctrlKey||e.metaKey)&&['v','d','z','y','x'].includes(k))||(!e.ctrlKey&&!e.metaKey&&!e.altKey&&k.length===1&&!['1','0','+','-','=','`','ё'].includes(k)&&!(e.shiftKey&&k==='!'))){e.preventDefault();e.stopImmediatePropagation()}},true);
+(()=>{const t=$('#boardTitle');if(t)t.after(h('span',{id:'roBadge',hidden:true,title:'Владелец доски дал вам доступ только на просмотр'},'только просмотр'))})();
+/* нет доступа: доска не показывается и не открывается */
+{const _o=openBoard;openBoard=function(id,...a){const b=boards[id];if(b&&!canSee(b)){toast('Нет доступа к доске «'+(b.title||'')+'»');const n=Object.values(boards).find(o=>!o.deleted&&canSee(o));if(n&&n.id!==id)return _o.call(this,n.id,...a);return}return _o.call(this,id,...a)}}
+{const _rl=renderBoardList;renderBoardList=function(...a){const r=_rl.apply(this,a);for(const el of document.querySelectorAll('#blist .bi[data-bid]')){const b=boards[el.dataset.bid];if(!b)continue;const ro=myRole(b);
+  if(ro==='none'){el.remove();continue}if(ro==='view'){const s=el.querySelector('small');if(s&&!s.querySelector('.rol'))s.prepend(h('span',{className:'rol'},'просмотр · '))}
+  if(aclItem(b)&&canManage(b)){const s=el.querySelector('small');if(s&&!s.querySelector('.rol'))s.prepend(h('span',{className:'rol'},'свои права · '))}}return r}}
+function aclRefresh(){try{renderBoardList();aclRO();const b=board();if(b&&!canSee(b))openBoard(b.id)}catch{}}
+/* окно «Доступ» */
+let aclPeople=null;
+async function aclCollaborators(){if(aclPeople)return aclPeople;aclPeople=[];if(!cfg.token)return aclPeople;
+  try{const r=await fetch(`https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/collaborators?per_page=100`,{headers:{Authorization:'Bearer '+cfg.token,Accept:'application/vnd.github+json'}});
+    if(r.ok)aclPeople=(await r.json()).map(u=>u.login.toLowerCase())}catch{}return aclPeople}
+function aclSet(b,fn){let a=aclItem(b);if(!a){const inh=aclOf(b)?.a;a=b.items.acl={id:'acl',type:'_acl',def:inh?.def||'edit',roles:{...(inh?.roles||{})}}}fn(a);a.at=now();if(me())a.by=me();
+  touch.force=true;try{touch(b)}finally{touch.force=false}renderBoardList();aclRO();sfx('stamp')}
+function openAccess(b){openWin('acl','Доступ: '+(b.title||'доска'),body=>renderAccess(body,b))}
+async function renderAccess(body,b){const own=(cfg.owner||'').toLowerCase();
+  if(!cfg.token){body.append(h('div',{className:'empty'},'Права нужны только для общей работы. Сначала настройте синхронизацию с GitHub в настройках.'));return}
+  if(!canManage(b)){body.append(h('div',{className:'empty'},'Ваш доступ: '+(ROLES[myRole(b)]||'Владелец')+'. Менять права может владелец или админ доски.'));return}
+  const f=aclOf(b),a=f?.a,own2=aclItem(b);const people=[...new Set([...(await aclCollaborators()),...Object.keys(a?.roles||{})])].filter(p=>p&&p!==own).sort();
+  const sel=(v,on,withInh)=>{const s=h('select',{onchange:e=>on(e.target.value)},...(withInh?[h('option',{value:''},'как у остальных')]:[]),...Object.entries(ROLES).map(([k,l])=>h('option',{value:k},l)));s.value=v??'';return s};
+  const rer=()=>{body.textContent='';renderAccess(body,b)};
+  body.append(h('div',{className:'muted',style:'line-height:1.45;margin-bottom:10px'},f&&f.from!==b?`Сейчас права наследуются от доски «${f.from.title}». Любое изменение здесь создаст для этой доски свои права.`:own2?'У этой доски свои права. Поддоски без своих прав получают эти.':'Пока все соавторы репозитория могут редактировать эту доску.'));
+  body.append(h('div',{className:'sec'},'Все остальные соавторы'),h('div',{className:'inrow'},sel(a?.def||'edit',v=>aclSet(b,x=>x.def=v)&&0||rer())));
+  body.append(h('div',{className:'sec'},'Люди'),h('div',{className:'aclrow'},h('b',{},cfg.owner),h('span',{className:'muted'},'Владелец — всегда полный доступ')));
+  for(const p of people)body.append(h('div',{className:'aclrow'},h('b',{},p),sel(a?.roles?.[p]??'',v=>{aclSet(b,x=>{if(v)x.roles[p]=v;else delete x.roles[p]});rer()},true)));
+  if(!people.length)body.append(h('div',{className:'muted',style:'padding:4px 0 8px'},'Соавторов пока нет. Добавьте их в репозитории на GitHub: Settings → Collaborators, или впишите логин ниже.'));
+  const inp=h('input',{placeholder:'Логин GitHub, например friend42'});
+  body.append(h('div',{className:'inrow',style:'margin-top:8px'},inp,h('button',{className:'btn pri sm',onclick:()=>{const l=inp.value.trim().replace(/^@/,'').toLowerCase();if(!l)return;aclSet(b,x=>x.roles[l]=x.roles[l]||'edit');rer()}},'Добавить')));
+  if(own2&&b.parent)body.append(h('div',{style:'margin-top:10px'},h('button',{className:'btn sm',onclick:()=>{own2.del=true;own2.at=now();touch.force=true;try{touch(b)}finally{touch.force=false}renderBoardList();aclRO();rer()}},'Наследовать права от родительской доски')));
+  body.append(h('div',{className:'muted',style:'margin-top:12px;line-height:1.45;font-size:11px'},'Права действуют в Partitura: «Только просмотр» не даст менять доску, «Нет доступа» скроет её. Но GitHub выдаёт соавтору доступ ко всему репозиторию сразу, поэтому технически он может прочитать любую доску напрямую на GitHub. Для настоящей секретности нужен отдельный репозиторий.'))}
+{const _bm=boardMenu;boardMenu=function(x,y,b){if(!cfg.token)return _bm.call(this,x,y,b);if(!canManage(b)){return menu(x,y,[{head:'Ваш доступ: '+(ROLES[myRole(b)]||'')},{icon:'user',label:'Подробнее…',fn:()=>openAccess(b)}])}
+  _bm.call(this,x,y,b);const m=[...document.querySelectorAll('.pop:not(.closing)')].pop();if(!m)return;const btn=h('button',{innerHTML:ic('user',17)+'<span>Доступ…<small>Кто может видеть и менять эту доску</small></span>',onclick:()=>{closePops();openAccess(b)}});m.prepend(btn);return m}}
+CMDS.access='access — права доступа к текущей доске';
+{const _run=cliRun;cliRun=function(line){if(line.trim().toLowerCase()!=='access')return _run(line);cliPrint(cliPs()+' access','m');const b=board();
+  cliPrint('ваш доступ: '+(myRole(b)==='owner'?'владелец':ROLES[myRole(b)]),'a');const f=aclOf(b);if(!f){cliPrint('  все соавторы — редакторы');return}cliPrint('  остальные: '+ROLES[f.a.def||'edit']);for(const[p,r]of Object.entries(f.a.roles||{}))cliPrint(`  ${p.padEnd(16)} ${ROLES[r]}`);if(f.from!==b)cliPrint('  (наследуется от «'+f.from.title+'»)','m')}}
+aclWhoAmI();
 /* ================= запуск ================= */
 (async()=>{setTheme(localStorage.theme||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'));buildDock();setTool('select');
   for(const b of await idb.all('boards'))boards[b.id]=b;

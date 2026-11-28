@@ -559,7 +559,7 @@ function buildDock(){dock.replaceChildren(
   tool_('cursor','Выделение (V)',()=>setTool('select'),'on','select'),tool_('hand','Рука (H, пробел)',()=>setTool('hand'),'','hand'),
   tool_('pen','Карандаш (P)',()=>setTool('pen'),'','pen'),tool_('arrow','Стрелка / связь (A)',()=>setTool('arrow'),'','arrow'),
   tool_('pin','Пин и верёвка (I): нажмите — пин, протяните — верёвка',()=>setTool('pin'),'','pin'),h('span',{className:'sep'}),
-  tool_('bulb','Вдохновение',()=>openInspire(),'magic'),tool_('spark','ИИ-помощник',()=>openAI(),'ai'),h('span',{className:'sep'}),
+  tool_('search','Референсы и таймер',()=>openInspire(),'magic'),tool_('spark','ИИ-помощник',()=>openAI(),'ai'),h('span',{className:'sep'}),
   tool_('text','Текст без подложки (T)',()=>addOfType('text')),
   ...['sticky','note','todo','kanban','image','frame'].map(k=>tool_(TYPES[k].icon,TYPES[k].name+({sticky:' (N)',frame:' (F)'}[k]||''),()=>addOfType(k))),
   tool_('shapes','Фигуры, майнд-карта, диаграммы, таймлайн (D)',e=>diagramMenu(e.currentTarget)),
@@ -577,10 +577,9 @@ function menu(x,y,items,up){closePops();const m=h('div',{className:'pop glass'})
   for(const i of items){if(i==='-'){m.append(h('div',{className:'psep'}));continue}if(i.head){m.append(h('div',{className:'phd'},i.head));continue}
     m.append(h('button',{className:i.danger?'danger':'',innerHTML:ic(i.icon,17)+`<span>${esc(i.label)}${i.sub?`<small>${esc(i.sub)}</small>`:''}</span>`,onclick:()=>{closePops();i.fn()}}))}
   document.body.append(m);posPop(m,x,up?y-m.offsetHeight:y);return m}
-function showAddMenu(x,y,at,up){menu(x,y,[{icon:'text',label:'Текст без подложки',fn:()=>addOfType('text',at)},{icon:'term',label:'ASCII-арт…',sub:'Галерея, текст и картинки в символы',fn:()=>asciiMenu(x,y,up)},...Object.entries(TYPES).filter(([k])=>!['draw','pin','embed'].includes(k)).map(([k,t])=>({icon:t.icon,label:t.name,fn:()=>addOfType(k,at)}))],up)}
+function showAddMenu(x,y,at,up){menu(x,y,[{icon:'text',label:'Текст без подложки',fn:()=>addOfType('text',at)},{icon:'term',label:'ASCII-арт…',sub:'Галерея, текст и картинки в символы',fn:()=>asciiMenu(x,y,up)},...Object.entries(TYPES).filter(([k])=>!['draw','pin','embed','lens'].includes(k)).map(([k,t])=>({icon:t.icon,label:t.name,fn:()=>addOfType(k,at)}))],up)}
 function showCanvasMenu(x,y){const at=toWorld(x,y);menu(x,y,[{head:'Добавить'},...['sticky','note','todo','image','frame'].map(k=>({icon:TYPES[k].icon,label:TYPES[k].name,fn:()=>addOfType(k,at)})),
-  {icon:'more',label:'Другие карточки…',fn:()=>showAddMenu(x,y,at)},'-',{icon:'check',label:'Сортировка по важности',sub:'Разложить по зонам',fn:arrangeZones},{icon:'term',label:'ASCII-арт…',fn:()=>asciiMenu(x,y)},
-  {icon:'frame',label:'Показ разделов как слайдов',sub:'← → — листать, Esc — выход',fn:startPresent},
+  {icon:'more',label:'Другие карточки…',fn:()=>showAddMenu(x,y,at)},'-',{icon:'check',label:'Сортировка по важности',sub:'Разложить по зонам',fn:arrangeZones},
   {icon:'layer',label:document.body.classList.contains('hide-nope')?'Показать «Не нужно»':'Скрыть «Не нужно»',fn:toggleNope},'-',{icon:'cursor',label:'Выделить всё',fn:()=>setSel(live(board()).map(i=>i.id))},{icon:'fit',label:'Показать всё',fn:()=>fitView(true,true)}])}
 function showCardMenu(x,y){const its=selItems();if(!its.length)return;const one=its.length===1?its[0]:null;
   menu(x,y,[{icon:'copy',label:'Дублировать',sub:'Ctrl+D',fn:dupSel},{icon:'front',label:'На передний план',fn:toFront},{icon:'front',label:'На задний план',fn:toBack},
@@ -624,7 +623,7 @@ function buildCtx(){const c=$('#ctx');c.textContent='';const B=board();if(!B)ret
   if(T==='shape')add(ibtn('shapes','Форма',e=>{const r=e.currentTarget.getBoundingClientRect();menu(r.left,r.bottom+6,Object.entries(SHAPES).map(([k,l])=>({icon:'shapes',label:l,fn:()=>setAll(x=>x.kind=k)})))}),
     ibtn('layer',one.nofill?'Залить':'Без заливки',()=>setAll(x=>x.nofill=!x.nofill)),sep());
   if(its.every(x=>x.type==='note'||x.type==='image'))add(h('button',{className:'cb wide',title:'Подложка карточки',innerHTML:ic('layer',15)+(its[0].bare?'Подложка':'Без подложки'),onclick:()=>{const v=!its[0].bare;setAll(x=>{if(v)x.bare=true;else delete x.bare})}}),sep());
-  if(T==='image')add(ibtn('dots',one.dot?'Настроить точечный арт':'Сделать точечный арт',()=>openDot({src:one.dot?.src||{type:'img',img:one.img,src:one.src,crop:one.crop},o:one.dot?.o,origin:one,target:one.dot?one.id:null})),ibtn('crop','Обрезать',()=>startCrop(one)),ibtn('term','В ASCII-арт',e=>{const r=e.currentTarget.getBoundingClientRect();asciiMenu(r.left,r.bottom+6)}),ibtn('palette','Палитра из картинки',()=>paletteFromImage(one)),ibtn('ext','Открыть',async()=>{const u=one.src||await imgURL(one.img);if(u)window.open(u,'_blank')}),sep());
+  if(T==='image')add(ibtn('dots',one.dot?'Настроить точечный арт':'Арт: точки или ASCII',e=>{if(one.dot)return openDot({src:one.dot.src,o:one.dot.o,origin:one,target:one.id});const r=e.currentTarget.getBoundingClientRect();asciiMenu(r.left,r.bottom+6)}),ibtn('palette','Палитра из картинки',()=>paletteFromImage(one)),ibtn('ext','Открыть',async()=>{const u=one.src||await imgURL(one.img);if(u)window.open(u,'_blank')}),sep());
   if(T==='embed'||T==='link')add(ibtn('ext','Открыть',()=>window.open(one.url,'_blank','noopener')),sep());
   const inkMode=its.every(i=>i.type==='draw'||i.type==='pin')?true:its.every(i=>i.bare&&i.type==='note')?'tc':false;add(ibtn('drop',inkMode==='tc'?'Цвет текста':'Цвет',e=>colorPop(e.currentTarget,its,inkMode)));
   if(its.some(isSortable)||T==='frame'){const pb=ibtn('check',T==='frame'?'Сделать зоной сортировки':'Важность (клавиши 1, 2, 3, 0)',e=>prioMenu(e.currentTarget,its));const pr=PRIO[one?.prio];if(pr&&T!=='frame'){pb.style.color=pr.c}add(pb)}

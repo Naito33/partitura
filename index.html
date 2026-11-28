@@ -980,7 +980,7 @@ dialog .row .ibx{width:42px;height:42px;border-radius:14px}/* единый ст�
 .storb,.stmeta{display:none}/* заголовки — глитч *//* скобки-уголки у картинок *//* ===== ПРОСТОЕ: обычная доска с матовым стеклом ===== *//* панели и окна *//* бренд и название — обычный текст *//* карточки */
 /* ===== v25: БЕТОН — этикетки на тёмном бетоне, тихий точечный рельеф ===== */
 [data-theme=liquid][data-glass=concrete]{--bg:#1f1f1e;--tx:#d9d6ce;--mut:#87847d;--line:rgba(255,255,255,.07);--line2:rgba(255,255,255,.12);--dot:rgba(0,0,0,0);
-  --acc:#e2561d;--acc2:#cfcdc6;--bad:#e2561d;--warn:#e2961d;--ok:#9fae8a;--fd:"Archivo","Arial Narrow",sans-serif;--fb:"Space Grotesk","Segoe UI",system-ui,sans-serif;--fm:"Space Mono",ui-monospace,monospace;
+  --acc:var(--orn);--acc2:#cfcdc6;--bad:var(--orn);--warn:#e2961d;--ok:#9fae8a;--fd:"Archivo","Arial Narrow",sans-serif;--fb:"Space Grotesk","Segoe UI",system-ui,sans-serif;--fm:"Space Mono",ui-monospace,monospace;
   --glass:#191918;--grad:var(--acc);--ink:#141414;--bone:#d3d0c8;--orn:#e2561d}
 .lq[data-glass=concrete] body{font-family:var(--fb)}
 .lq[data-glass=concrete] #lqBg{background:#222221 var(--concrete,none) repeat;background-size:512px}
@@ -994,7 +994,7 @@ dialog .row .ibx{width:42px;height:42px;border-radius:14px}/* единый ст�
 .cnMeta{display:none;position:absolute;z-index:2;font:400 9px/1.5 "Space Mono",monospace;letter-spacing:.14em;text-transform:uppercase;color:rgba(211,208,200,.28)}
 .cnMeta.l{left:22px;bottom:84px;writing-mode:vertical-rl;transform:rotate(180deg)}
 .cnMeta.r{right:22px;top:76px;text-align:right}
-.cnMeta.r b{color:rgba(226,86,29,.6);font-weight:400}
+.cnMeta.r b{color:color-mix(in srgb,var(--orn) 60%,transparent);font-weight:400}
 
 /* ---------- интерфейс ---------- */
 .lq[data-glass=concrete] :is(.glass,.win,dialog,.pop,#cli,#ctx,#minimap,#toast){background:rgba(24,24,23,.94)!important;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
@@ -1079,7 +1079,7 @@ dialog .row .ibx{width:42px;height:42px;border-radius:14px}/* единый ст�
 .lq[data-glass=concrete] #links path{stroke:rgba(211,208,200,.45)}
 /* превью в настройках */
 .gsel [data-k=concrete] .pv{background:#262625 radial-gradient(circle,rgba(211,208,200,.35) .8px,#0000 1.2px) 0 0/7px 7px}
-.gsel [data-k=concrete] .pv:before{left:8px;top:5px;width:16px;height:34px;border-radius:0;background:#e2561d;filter:none}
+.gsel [data-k=concrete] .pv:before{left:8px;top:5px;width:16px;height:34px;border-radius:0;background:var(--orn);filter:none}
 .gsel [data-k=concrete] .pv:after{left:28px;top:5px;right:auto;width:16px;bottom:5px;background:#d3d0c8;border-radius:0}
 .lq[data-glass=concrete] #cards>.card:is(.t-heading,.t-draw,.t-pin,.t-lens,.t-frame,.t-shape,.bare){outline:0}
 /* ===== v28: СКЛАД — скотч, наклон, трафарет зон, штамп, «опасность»; объекты из tldraw ===== */
@@ -1093,7 +1093,7 @@ dialog .row .ibx{width:42px;height:42px;border-radius:14px}/* единый ст�
 /* номер обрезаем у края этикетки */
 .lq[data-glass=concrete] .card:not(.bare):not(.t-heading):not(.t-draw):not(.t-pin):not(.t-lens):not(.t-frame):not(.t-shape):not(.t-image):before{bottom:0;height:54px;overflow:hidden;line-height:1}
 /* приоритет — полоса «опасность» */
-.lq[data-glass=concrete] #cards>.card[data-prio]:not(.bare):not(.t-frame):not(.t-shape):not(.t-heading){background:repeating-linear-gradient(-45deg,#e2561d 0 8px,#151514 8px 16px) left bottom/100% 10px no-repeat,var(--pl)!important}
+.lq[data-glass=concrete] #cards>.card[data-prio]:not(.bare):not(.t-frame):not(.t-shape):not(.t-heading){background:repeating-linear-gradient(-45deg,var(--orn) 0 8px,#151514 8px 16px) left bottom/100% 10px no-repeat,var(--pl)!important}
 .lq[data-glass=concrete] #cards>.card[data-v="1"][data-prio]:not(.bare){background:repeating-linear-gradient(-45deg,#151514 0 8px,#d3d0c8 8px 16px) left bottom/100% 10px no-repeat,var(--pl)!important}
 .lq[data-glass=concrete] #cards>.card[data-prio]:not(.bare):after{bottom:17px}
 .lq[data-glass=concrete] #cards>.card[data-prio]:not(.bare)>.ft{padding-bottom:32px}
@@ -1105,7 +1105,7 @@ dialog .row .ibx{width:42px;height:42px;border-radius:14px}/* единый ст�
 .lq[data-glass=concrete] #cards>.card[data-done]:not(.bare)>.bd:after{content:'ПРИНЯТО';position:absolute;right:10px;bottom:8px;z-index:4;pointer-events:none;rotate:-9deg;
   border:2px solid #b8401a;border-radius:3px;padding:4px 10px;font:700 16px/1 "Space Mono",monospace;letter-spacing:.14em;color:#b8401a;mix-blend-mode:multiply;opacity:.9}
 .lq[data-glass=concrete] #cards>.card[data-done][data-v="1"]:not(.bare)>.bd:after{border-color:#151514;color:#151514}
-.lq[data-glass=concrete] #cards>.card[data-done][data-v="3"]:not(.bare)>.bd:after{mix-blend-mode:normal;border-color:#e2561d;color:#e2561d}
+.lq[data-glass=concrete] #cards>.card[data-done][data-v="3"]:not(.bare)>.bd:after{mix-blend-mode:normal;border-color:var(--orn);color:var(--orn)}
 /* стикеры (и из tldraw) — бумажные бирки своего цвета */
 .lq[data-glass=concrete] #cards>.card.t-sticky.tint:not(.bare){--pl:color-mix(in oklab,var(--hue) 62%,#c9c6be)}
 .lq[data-glass=concrete] .t-sticky .txt{font-family:var(--fb)!important}
@@ -1147,6 +1147,20 @@ dialog .row .ibx{width:42px;height:42px;border-radius:14px}/* единый ст�
 .lq[data-glass=concrete] #cards>.card.bare.t-image :is(.imw,.im,.bd){outline:0!important;border:0!important;box-shadow:none!important;background:none!important}
 .lq[data-glass=concrete] #cards>.card.bare.t-image .cap:not(:focus){border-color:transparent!important;background:none!important}
 .lq[data-glass=concrete] #cards>.card.bare.t-image.sel{outline:1.5px solid var(--orn)!important;outline-offset:2px}
+/* v32: выбор цвета интерфейса */
+.cnpal{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0 12px}
+.cnpal button{display:flex;align-items:center;gap:8px;padding:7px 8px;border:1px solid var(--line2);background:none;color:var(--tx);font:400 11px var(--fb);border-radius:2px;cursor:pointer;text-align:left}
+.cnpal button i{width:16px;height:16px;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.3)}
+.cnpal button.on{border-color:var(--orn);box-shadow:inset 0 0 0 1px var(--orn)}
+/* v32: права доступа */
+body.ro #dock>*:not([data-tool=select]):not([data-tool=hand]){display:none!important}
+body.ro :is(#ctx,.hdl,#cards .card>.hdl){display:none!important}
+body.ro #cards :is(input,textarea,select,button.cb):disabled{opacity:1;cursor:default}
+#roBadge{margin-left:10px;padding:2px 8px;font:400 9px/1.6 "Space Mono",monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--orn,#e2561d);border:1px solid currentColor;border-radius:2px;white-space:nowrap}
+#roBadge[hidden]{display:none}
+.aclrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}
+.aclrow b{font:500 13px var(--fb)}.aclrow select{max-width:58%}
+#blist .rol{color:var(--orn,#e2561d)}
 </style>
 </head>
 <body data-tool="select">
@@ -1202,10 +1216,12 @@ dialog .row .ibx{width:42px;height:42px;border-radius:14px}/* единый ст�
   <label>Токен</label><input id="sToken" type="password" autocomplete="off">
   <label class="cbx"><input type="checkbox" id="sLive"> Живая совместная работа — правки и курсоры видны мгновенно (P2P)</label>
   <p>Устройства соединяются напрямую. Для знакомства они обмениваются зашифрованными сообщениями через публичный сервис ntfy.sh; ключ шифрования хранится в вашем репозитории.</p>
-  <h4>ИИ-помощник (Claude)</h4>
-  <p>Ключ API: console.anthropic.com → API Keys. Хранится только на этом устройстве и отправляется только в api.anthropic.com.</p>
-  <label>Ключ API</label><input id="sAiKey" type="password" autocomplete="off" placeholder="sk-ant-…">
-  <label>Модель</label><select id="sAiModel"><option value="claude-opus-5-5">Claude Opus 5.5 — умнее всего</option><option value="claude-sonnet-5-5">Claude Sonnet 5.5 — быстрее и дешевле</option><option value="claude-haiku-5-5">Claude Haiku 5.5 — самая дешёвая</option></select>
+  <h4>ИИ-помощник</h4>
+  <label>Сервис</label><select id="sAiProv"><option value="anthropic">Claude (Anthropic)</option><option value="openai">OpenAI (GPT)</option><option value="gemini">Google Gemini</option><option value="groq">Groq</option><option value="openrouter">OpenRouter — сотни моделей</option><option value="local">Локальная модель (Ollama, LM Studio)</option></select>
+  <p id="sAiHint"></p>
+  <div id="sAiKeyRow"><label>Ключ API</label><input id="sAiKey" type="password" autocomplete="off"></div>
+  <div id="sAiUrlRow" hidden><label>Адрес сервера</label><input id="sAiUrl" placeholder="http://localhost:11434/v1"></div>
+  <label>Модель</label><input id="sAiModel" list="sAiModels" autocomplete="off"><datalist id="sAiModels"></datalist>
   <h4>Работа в команде</h4>
   <div class="row" style="justify-content:flex-start;margin-top:6px"><button class="btn pri sm" id="inviteBtn">Пригласить друга</button></div>
   <p>Владелец добавляет людей: репозиторий → Settings → Collaborators. Каждый участник вводит тот же репозиторий и <b>свой</b> токен (для чужого личного репозитория — classic-токен со scope <code>repo</code>).</p>
