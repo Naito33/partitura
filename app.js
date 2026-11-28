@@ -244,6 +244,24 @@ function kbMove(from,ti,to){if(!from||!to||ti<0)return;const[t]=from.tasks.splic
   if(p){const a=p.after?to.tasks.findIndex(x=>x.id===p.after):-1,b=p.before?to.tasks.findIndex(x=>x.id===p.before):-1;
     at=a>=0?a+1:b>=0?b:p.after===null?0:Math.min(p.i,to.tasks.length);delete t.pos[to.id];if(!Object.keys(t.pos).length)delete t.pos}
   to.tasks.splice(at,0,t)}
+/* перетаскивание задачи: вверх-вниз в колонке и в другую колонку */
+function kbDrag(e,it,ci,ti,bd,refill){if(e.button!==0||it.locked)return;e.preventDefault();e.stopPropagation();const src=e.currentTarget.closest('.kt');const r0=src.getBoundingClientRect();
+  const sx=e.clientX,sy=e.clientY;let ghost=null,ph=null,tgt=null;const cols=[...bd.querySelectorAll('.kb>.kc')];
+  const start=()=>{ghost=src.cloneNode(true);ghost.classList.add('kghost');Object.assign(ghost.style,{width:r0.width/view.s+'px',left:'0',top:'0',transform:`translate(${r0.left}px,${r0.top}px) scale(${view.s})`});document.body.append(ghost);
+    ph=h('div',{className:'kph'});ph.style.height=r0.height/view.s+'px';src.classList.add('ksrc');document.body.classList.add('kbdragging');sfx('pick')};
+  const mv=ev=>{if(!ghost){if(Math.hypot(ev.clientX-sx,ev.clientY-sy)<4)return;start()}
+    ghost.style.transform=`translate(${r0.left+ev.clientX-sx}px,${r0.top+ev.clientY-sy}px) scale(${view.s})`;
+    let k=cols.findIndex(c=>{const r=c.getBoundingClientRect();return ev.clientX>=r.left&&ev.clientX<=r.right});if(k<0){const d=cols.map(c=>{const r=c.getBoundingClientRect();return Math.min(Math.abs(ev.clientX-r.left),Math.abs(ev.clientX-r.right))});k=d.indexOf(Math.min(...d))}
+    const list=cols[k].children[1];const kts=[...list.querySelectorAll(':scope>.kt')].filter(x=>x!==src);let idx=kts.findIndex(x=>{const r=x.getBoundingClientRect();return ev.clientY<r.top+r.height/2});if(idx<0)idx=kts.length;
+    if(idx<kts.length)list.insertBefore(ph,kts[idx]);else list.append(ph);tgt={k,idx}};
+  const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);if(!ghost)return;
+    ghost.remove();ph.remove();src.classList.remove('ksrc');document.body.classList.remove('kbdragging');if(!tgt)return;
+    if(tgt.k===ci&&(tgt.idx===ti))return;
+    edit(it,()=>{const from=it.cols[ci],to=it.cols[tgt.k];const[t]=from.tasks.splice(ti,1);if(!t)return;
+      if(from!==to){(t.pos??={})[from.id]={after:ti>0?from.tasks[ti-1]?.id||null:null,before:from.tasks[ti]?.id||null,i:ti}}if(t.pos){delete t.pos[to.id];if(!Object.keys(t.pos).length)delete t.pos}
+      to.tasks.splice(Math.min(tgt.idx,to.tasks.length),0,t)});refill();sfx('place');
+    const L=it.cols.length-1;if(tgt.k===L&&tgt.k!==ci)setTimeout(()=>{const ne=bd.querySelector('.kt:not(.ksrc)[data-tid="'+(it.cols[L].tasks[Math.min(tgt.idx,it.cols[L].tasks.length-1)]?.id)+'"]');if(ne)burst(ne)},200)};
+  addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)}
 function progressOf(it,b=board()){if(it.type==='todo'||it.type==='kanban')return ratio(tasksOf(it));
   if(it.type==='progress'){const m=it.mode||'manual';if(m==='manual')return(it.val||0)/100;
     return ratio(live(b).filter(t=>(t.type==='todo'||t.type==='kanban')&&(m==='all'||t.id===m)).flatMap(tasksOf))}return 0}
@@ -334,7 +352,7 @@ function fillBody(it,el,bd){bd.textContent='';const refill=()=>{fillBody(it,el,b
       col.tasks.forEach((t,ti)=>{const mv=d=>()=>{const old=bd.querySelector(`[data-tid="${t.id}"]`)?.getBoundingClientRect();edit(it,()=>kbMove(col,ti,it.cols[ci+d]));refill();
           const ne=bd.querySelector(`[data-tid="${t.id}"]`);flip(ne,old);if(ci+d===L&&ne)setTimeout(()=>burst(ne),300)};
         list.append(h('div',{className:'kt','data-tid':t.id},editableLine(t.text,v=>edit(it,()=>t.text=v),e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur()}}),
-          h('div',{className:'kt-f'},chips(t,e=>metaPop(e.currentTarget,it,t,refill),ci===L),h('span',{className:'sp'}),
+          h('div',{className:'kt-f'},h('span',{className:'kgrip',title:'Тяните, чтобы переставить',innerHTML:'<svg width="10" height="14" viewBox="0 0 10 14"><g fill="currentColor"><circle cx="2" cy="2" r="1.4"/><circle cx="8" cy="2" r="1.4"/><circle cx="2" cy="7" r="1.4"/><circle cx="8" cy="7" r="1.4"/><circle cx="2" cy="12" r="1.4"/><circle cx="8" cy="12" r="1.4"/></g></svg>',onpointerdown:e=>kbDrag(e,it,ci,ti,bd,refill)}),chips(t,e=>metaPop(e.currentTarget,it,t,refill),ci===L),h('span',{className:'sp'}),
             ci>0?ibtn('left','Назад',mv(-1)):null,ci<L?ibtn('right','Дальше',mv(1)):null,ibtn('x','Удалить',()=>{edit(it,()=>col.tasks.splice(ti,1));refill()}))))});
       grid.append(h('div',{className:'kc'+(ci===L?' last':'')},
         h('div',{className:'kc-h'},editableLine(col.title,v=>edit(it,()=>col.title=v)),h('span',{className:'cnt'},col.tasks.length)),list,
@@ -383,7 +401,7 @@ function cardDown(e,id,el){const it=board()?.items[id];if(e.button===1){e.preven
   if(e.shiftKey){e.preventDefault();toggleSel(id);return}
   if(it.type==='button'&&tool==='select'){e.preventDefault();if(!selSet.has(id))setSel([id]);startMove(e,()=>it.link?followLink(it.link):linkPop(el,[it]));return}
   const was=selSet.has(id)&&selSet.size===1;if(!selSet.has(id))setSel([id]);
-  const t=e.target,inter=t.closest('button,input,select,textarea,a,label,[contenteditable],iframe,video,.hdl');
+  const t=e.target,inter=t.closest('button,input,select,textarea,a,label,[contenteditable],iframe,video,.hdl,.kgrip');
   if(inter&&getComputedStyle(inter).pointerEvents!=='none'&&!(was===false&&inter.matches('[contenteditable],input.ttl,input.cap,input.url')))return;
   if(was&&t.closest('.txt,.rt'))return;
   e.preventDefault();document.activeElement?.blur?.();startMove(e)}
