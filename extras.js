@@ -1384,15 +1384,15 @@ CMDS.boot='boot — показать заставку загрузки';
 
 
 /* ================= эффект стекла: мягкое / матовое / жидкое ================= */
-const GLASS={concrete:{l:'Бетон',d:'Этикетки на тёмном бетоне, тихий рельеф'},simple:{l:'Простое',d:'Обычная доска с матовым стеклом'},street:{l:'Стрит',d:'Неон, граффити, картинки светятся по краям'},soft:{l:'Мягкое',d:'Лёгкое, быстрое, по умолчанию'},frost:{l:'Матовое',d:'Чёткие фигуры, сильное размытие и зерно'},liquid:{l:'Жидкое',d:'Толстое стекло, блики и преломление'}};
+const GLASS={concrete:{l:'Бетон',d:'Этикетки на тёмном бетоне, тихий рельеф'}};
 document.body.insertAdjacentHTML('beforeend','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="lqRefract" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.006 0.01" numOctaves="2" seed="7" result="t"/><feGaussianBlur in="t" stdDeviation="3" result="tb"/><feDisplacementMap in="SourceGraphic" in2="tb" scale="34" xChannelSelector="R" yChannelSelector="G"/></filter></svg>');
-function setGlass(k,quiet){if(!GLASS[k])k='soft';localStorage.glass=k;document.documentElement.dataset.glass=k;
+function setGlass(k,quiet){if(!GLASS[k])k='concrete';localStorage.glass=k;document.documentElement.dataset.glass=k;
   document.querySelectorAll('.gsel button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));if(!quiet)toast('Стекло: '+GLASS[k].l)}
-setGlass(localStorage.glass||'soft',true);
+setGlass('concrete',true);
 (()=>{const host=$('.lqmood')?.parentElement;if(!host)return;
   const sel=h('div',{className:'gsel'},...Object.entries(GLASS).map(([k,g])=>{const b=h('button',{type:'button',onclick:()=>setGlass(k)},h('div',{className:'pv'}),h('b',{},g.l),h('small',{},g.d));b.dataset.k=k;return b}));
-  host.before(h('div',{},h('label',{},'Эффект стекла'),sel));setGlass(localStorage.glass||'soft',true)})();
-CMDS.glass='glass soft|frost|liquid — эффект стекла';
+  host.before(h('div',{hidden:true},h('label',{},'Эффект стекла'),sel));setGlass('concrete',true)})();
+
 {const _run=cliRun;cliRun=function(line){const[c,a]=line.trim().split(/\s+/);if(c?.toLowerCase()==='glass'){cliPrint(cliPs()+' '+line.trim(),'m');
   if(!GLASS[a]){cliPrint('glass '+Object.keys(GLASS).join('|'),'e');return}setGlass(a);cliPrint('стекло: '+GLASS[a].l,'a');return}return _run(line)}}
 
@@ -1502,10 +1502,9 @@ new MutationObserver(()=>{const c=$('#cards');if(c.classList.contains('loading')
 {const _os=openSettings;openSettings=function(){_os();const c=$('#sSfx');if(c)c.checked=localStorage.sfx!=='0'}}
 
 /* ================= STREET — неон, граффити, светящиеся картинки ================= */
-GLASS.street={l:'Стрит',d:'Неон, граффити, картинки светятся по краям'};
-(()=>{const sel=$('.gsel');if(!sel||sel.querySelector('[data-k=street]'))return;const k='street',g=GLASS[k];
+(()=>{return;const k='street',g=GLASS[k];
   const b=h('button',{type:'button',onclick:()=>setGlass(k)},h('div',{className:'pv'}),h('b',{},g.l),h('small',{},g.d));b.dataset.k=k;sel.prepend(b)})();
-if(localStorage.glassV!=='street2'){localStorage.glassV='street2';setGlass('street',true)}
+
 const stTag=h('b',{className:'sttag'});$('#lqBg')?.append(stTag);
 const stOn=()=>document.documentElement.dataset.glass==='street';
 function stGlow(){if(!stOn())return;for(const im of document.querySelectorAll('#cards .t-image .imw .im')){const w=im.closest('.imw'),bd=w.parentElement;const src=im.currentSrc||im.src;if(!src)continue;
@@ -1526,7 +1525,7 @@ stTagText();setTimeout(stSched,300);
   bg.append(h('div',{className:'stmeta r'},'IDEAS · DESIGN · PROGRESS'))})();
 
 /* ================= простое матовое — по умолчанию ================= */
-if(localStorage.glassV!=='simple1'){localStorage.glassV='simple1';setGlass('simple',true)}
+
 
 /* ================= v25: БЕТОН — этикетки на тёмном бетоне, тихий точечный рельеф ================= */
 const skHash=s=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h>>>0};
@@ -1571,7 +1570,7 @@ function skApply(){if(!skOn()){cancelAnimationFrame(skRaf);skRaf=0;return}skConc
 {const _sg=setGlass;setGlass=function(k,q){_sg(k,q);skApply()}}
 let skRT=0;addEventListener('resize',()=>{clearTimeout(skRT);skRT=setTimeout(()=>{skSize();skLast=0;if(skStill.matches)skDraw(0)},200)});
 document.addEventListener('visibilitychange',skApply);
-if(['relief','tags'].includes(localStorage.glass)||localStorage.glassV!=='concrete25'){localStorage.glassV='concrete25';setGlass('concrete',true)}
+localStorage.glassV='concrete26';setGlass('concrete',true);
 skApply();
 /* ================= запуск ================= */
 (async()=>{setTheme(localStorage.theme||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'));buildDock();setTool('select');
