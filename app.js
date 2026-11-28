@@ -237,6 +237,13 @@ const minH=it=>({frame:160,draw:20,embed:120,shape:30,note:70,sticky:70,todo:90}
 function tasksOf(it){if(it.type==='todo')return(it.rows||[]).map(r=>!!r.done);
   if(it.type==='kanban'){const L=it.cols.length-1;return it.cols.flatMap((c,ci)=>c.tasks.map(()=>ci===L))}return[]}
 const ratio=a=>a.length?a.filter(Boolean).length/a.length:0;
+/* перенос задачи между колонками: запоминаем место, откуда ушла, и при возврате ставим туда же */
+function kbMove(from,ti,to){if(!from||!to||ti<0)return;const[t]=from.tasks.splice(ti,1);if(!t)return;if(from===to){from.tasks.splice(ti,0,t);return}
+  (t.pos??={})[from.id]={after:ti>0?from.tasks[ti-1]?.id||null:null,before:from.tasks[ti]?.id||null,i:ti};
+  const p=t.pos[to.id];let at=to.tasks.length;
+  if(p){const a=p.after?to.tasks.findIndex(x=>x.id===p.after):-1,b=p.before?to.tasks.findIndex(x=>x.id===p.before):-1;
+    at=a>=0?a+1:b>=0?b:p.after===null?0:Math.min(p.i,to.tasks.length);delete t.pos[to.id];if(!Object.keys(t.pos).length)delete t.pos}
+  to.tasks.splice(at,0,t)}
 function progressOf(it,b=board()){if(it.type==='todo'||it.type==='kanban')return ratio(tasksOf(it));
   if(it.type==='progress'){const m=it.mode||'manual';if(m==='manual')return(it.val||0)/100;
     return ratio(live(b).filter(t=>(t.type==='todo'||t.type==='kanban')&&(m==='all'||t.id===m)).flatMap(tasksOf))}return 0}
@@ -324,7 +331,7 @@ function fillBody(it,el,bd){bd.textContent='';const refill=()=>{fillBody(it,el,b
     bd.append(ttlInput(it,'Чек-лист'),progLine(it),ul,h('button',{className:'addrow',onclick:()=>{if(!selSet.has(it.id))setSel([it.id]);addRow(it.rows.length)}},'+ пункт'));break}
   case'kanban':{it.cols??=kcols();const grid=h('div',{className:'kb'});grid.style.gridTemplateColumns=`repeat(${it.cols.length},minmax(0,1fr))`;
     it.cols.forEach((col,ci)=>{const L=it.cols.length-1;const list=h('div');
-      col.tasks.forEach((t,ti)=>{const mv=d=>()=>{const old=bd.querySelector(`[data-tid="${t.id}"]`)?.getBoundingClientRect();edit(it,()=>{col.tasks.splice(ti,1);it.cols[ci+d].tasks.push(t)});refill();
+      col.tasks.forEach((t,ti)=>{const mv=d=>()=>{const old=bd.querySelector(`[data-tid="${t.id}"]`)?.getBoundingClientRect();edit(it,()=>kbMove(col,ti,it.cols[ci+d]));refill();
           const ne=bd.querySelector(`[data-tid="${t.id}"]`);flip(ne,old);if(ci+d===L&&ne)setTimeout(()=>burst(ne),300)};
         list.append(h('div',{className:'kt','data-tid':t.id},editableLine(t.text,v=>edit(it,()=>t.text=v),e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur()}}),
           h('div',{className:'kt-f'},chips(t,e=>metaPop(e.currentTarget,it,t,refill),ci===L),h('span',{className:'sp'}),
@@ -672,7 +679,7 @@ function renderTasks(body){const b=board();if(!b)return;const all=allTasks(b),n=
   for(const t of list)body.append(h('div',{className:'trow'+(t.done?' done':'')},h('input',{type:'checkbox',checked:t.done,onchange:()=>toggleTask(t)}),
     h('div',{className:'tx',onclick:()=>focusCard(t.card.id)},h('div',{},t.text||'Без названия'),h('small',{},t.where)),chips(t.ref,()=>focusCard(t.card.id),t.done)))}
 function toggleTask(t){const it=t.card;if(t.kind==='todo')edit(it,()=>t.ref.done=!t.ref.done);
-  else edit(it,()=>{const L=it.cols.length-1;it.cols[t.ci].tasks=it.cols[t.ci].tasks.filter(x=>x!==t.ref);it.cols[t.done?0:L].tasks.push(t.ref)});rerenderCard(it.id)}
+  else edit(it,()=>{const L=it.cols.length-1,from=it.cols[t.ci];kbMove(from,from.tasks.indexOf(t.ref),it.cols[t.done?0:L])});rerenderCard(it.id)}
 function renderActivity(body){const b=board();if(!b)return;const list=Object.values(b.items).filter(i=>i.at&&i.type).sort((a,b)=>b.at-a.at).slice(0,80);
   if(!list.length)body.append(h('div',{className:'empty'},'Пока нет изменений'));
   for(const i of list){const target=i.item||i.from||i.on||i.id;const what=i.type==='_cmt'?'прокомментировал(а)':i.type==='_vote'?'проголосовал(а)':i.type==='_conn'?'связал(а) карточки':(i.cat&&i.at-i.cat<3000?'добавил(а)':'изменил(а)')+' · '+(TYPES[i.type]?.name||'').toLowerCase();
