@@ -1933,6 +1933,34 @@ function tlBadges(){const b=board();if(!b)return;for(const el of document.queryS
 {const _pa=paintAll;paintAll=function(){const r=_pa.apply(this,arguments);tlSync();return r}}
 {const _fb=fillBody;fillBody=function(it,el,bd,...a){const r=_fb.call(this,it,el,bd,...a);if(it.type==='todo'||it.type==='kanban')setTimeout(tlBadges,0);return r}}
 let tlT=0;{const _e=edit;edit=function(...a){const r=_e.apply(this,a);clearTimeout(tlT);tlT=setTimeout(tlSync,30);return r}}
+
+/* ================= v50: история доски — вернуть пины или карточки из прошлой версии ================= */
+async function histList(b){const r=await fetch(`https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/commits?path=${encodeURIComponent('boards/'+b.id+'.json')}&per_page=40`,
+  {cache:'no-store',headers:{Authorization:'Bearer '+cfg.token,Accept:'application/vnd.github+json'}});if(!r.ok)throw new Error('GitHub ответил '+r.status);
+  return(await r.json()).map(c=>({sha:c.sha,at:new Date(c.commit.committer?.date||c.commit.author?.date),msg:c.commit.message||'',who:(c.commit.message||'').split(' — ')[1]||c.author?.login||''}))}
+async function histLoad(b,sha){const r=await gh(`boards/${b.id}.json?ref=${sha}`,{raw:true});if(!r.ok)throw new Error('версия не загрузилась: '+r.status);return r.json()}
+const histPins=(old,b)=>Object.values(old.items||{}).filter(p=>p&&p.type==='pin'&&!p.del&&b.items[p.id]&&!b.items[p.id].del);
+function histPinDiff(old,b){return histPins(old,b).filter(p=>{const c=b.items[p.id];return c.on!==p.on||Math.round(c.dx??-1)!==Math.round(p.dx??-1)||Math.round(c.dy??-1)!==Math.round(p.dy??-1)}).length}
+function histRestorePins(old,b){let n=0;const ids=[];for(const p of histPins(old,b)){const c=b.items[p.id];if(p.on&&!b.items[p.on])continue;
+    snap([c.id],true);for(const k of['on','dx','dy','x','y'])if(p[k]!==undefined)c[k]=p[k];else delete c[k];stamp(c,b.id);ids.push(c.id);n++}
+  touch(b);if(b.id===cur){for(const id of ids){const el=elOf(id);if(el)place(el,b.items[id])}pinReindex();pinFollowAll();drawLinks()}return n}
+function histRestoreCards(old,b,ids){let n=0;for(const id of ids){const o=old.items?.[id],c=b.items[id];if(!o||!c)continue;snap([id],true);for(const k of['x','y','w','h','rot'])if(o[k]!==undefined)c[k]=o[k];else delete c[k];stamp(c,b.id);const el=elOf(id);if(el)place(el,c);n++}
+  touch(b);paintAll();drawLinks();return n}
+function openHistory(b=board()){openWin('hist','История: '+(b.title||'доска'),body=>renderHistory(body,b))}
+async function renderHistory(body,b){if(!cfg.token){body.append(h('div',{className:'empty'},'История хранится в репозитории GitHub. Сначала настройте синхронизацию.'));return}
+  body.append(h('div',{className:'muted',style:'line-height:1.45;margin-bottom:8px'},'Каждая синхронизация сохраняет версию доски. Выберите время до неудачной правки и верните оттуда пины или положение выделенных карточек — остальное на доске не изменится.'));
+  const box=h('div',{},h('div',{className:'empty'},h('span',{className:'spin'}),' Загружаю версии…'));body.append(box);
+  let list;try{list=await histList(b)}catch(e){box.replaceChildren(h('div',{className:'empty',style:'color:var(--bad)'},e.message));return}
+  if(!list.length){box.replaceChildren(h('div',{className:'empty'},'Версий пока нет'));return}box.textContent='';
+  const sel=()=>selItems().filter(i=>i.type!=='pin').map(i=>i.id);
+  for(const v of list){const row=h('div',{className:'histrow'});const info=h('div',{},h('b',{},v.at.toLocaleString('ru',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})),h('small',{className:'muted'},v.who?' · '+v.who:''));
+    const diff=h('small',{className:'muted hdiff'},'');const pinsB=h('button',{className:'btn sm',onclick:async()=>{pinsB.disabled=true;try{const old=await histLoad(b,v.sha);const n=histRestorePins(old,b);toast(n?`Пины возвращены: ${n}`:'В этой версии нет пинов для возврата');sfx(n?'place':'err')}catch(e){toast(e.message)}pinsB.disabled=false}},'Вернуть пины');
+    const cardsB=h('button',{className:'btn sm',title:'Вернуть положение и размер выделенных карточек',onclick:async()=>{const ids=sel();if(!ids.length)return toast('Сначала выделите карточки на доске');cardsB.disabled=true;try{const old=await histLoad(b,v.sha);const n=histRestoreCards(old,b,ids);toast(n?`Карточки возвращены: ${n}`:'В этой версии таких карточек ещё не было');sfx('place')}catch(e){toast(e.message)}cardsB.disabled=false}},'Вернуть выделенные');
+    const peek=h('button',{className:'btn sm',title:'Сколько пинов стоит иначе, чем сейчас',onclick:async()=>{peek.disabled=true;try{const old=await histLoad(b,v.sha);diff.textContent=' · пинов иначе: '+histPinDiff(old,b)}catch(e){diff.textContent=' · '+e.message}peek.disabled=false}},'Сравнить');
+    info.append(diff);row.append(info,h('div',{className:'histb'},peek,pinsB,cardsB));box.append(row)}}
+{const _bm=boardMenu;boardMenu=function(x,y,b){const r=_bm.call(this,x,y,b);const m=[...document.querySelectorAll('.pop:not(.closing)')].pop();if(m&&cfg.token&&canEdit(b)){const btn=h('button',{innerHTML:ic('reset',17)+'<span>История доски…<small>Вернуть пины или карточки из прошлой версии</small></span>',onclick:()=>{closePops();openBoard(b.id);openHistory(b)}});const sep=m.querySelector('.psep');sep?sep.before(btn):m.append(btn)}return r}}
+CMDS.history='history — версии доски: вернуть пины или карточки';
+{const _run=cliRun;cliRun=function(line){if(line.trim().toLowerCase()!=='history')return _run(line);cliPrint(cliPs()+' history','m');openHistory();cliPrint('открыл окно истории','a')}}
 /* ================= запуск ================= */
 (async()=>{setTheme(localStorage.theme||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'));buildDock();setTool('select');
   for(const b of await idb.all('boards'))boards[b.id]=b;

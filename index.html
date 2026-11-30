@@ -1199,6 +1199,9 @@ body.kbdragging,body.kbdragging *{cursor:grabbing!important}
 .tlink.off{color:var(--mut);opacity:.6;text-decoration:line-through}
 .tlink:hover{background:color-mix(in srgb,currentColor 12%,transparent)}
 li[data-rid]{position:relative}
+/* v50: история */
+.histrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.histrow b{font:600 13px var(--fb)}.histb{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 </style>
 </head>
 <body data-tool="select">
@@ -1278,7 +1281,7 @@ li[data-rid]{position:relative}
 <input type="file" id="importPick" accept=".json,.tldr,application/json" hidden>
 <div id="toast" class="glass"></div>
 <div id="tip"></div>
-<script src="app.js?v=49"></script>
-<script src="extras.js?v=49"></script>
+<script src="app.js?v=50"></script>
+<script src="extras.js?v=50"></script>
 </body>
 </html>
