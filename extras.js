@@ -1961,12 +1961,13 @@ async function renderHistory(body,b){if(!cfg.token){body.append(h('div',{classNa
 {const _bm=boardMenu;boardMenu=function(x,y,b){const r=_bm.call(this,x,y,b);const m=[...document.querySelectorAll('.pop:not(.closing)')].pop();if(m&&cfg.token&&canEdit(b)){const btn=h('button',{innerHTML:ic('reset',17)+'<span>История доски…<small>Вернуть пины или карточки из прошлой версии</small></span>',onclick:()=>{closePops();openBoard(b.id);openHistory(b)}});const sep=m.querySelector('.psep');sep?sep.before(btn):m.append(btn)}return r}}
 CMDS.history='history — версии доски: вернуть пины или карточки';
 {const _run=cliRun;cliRun=function(line){if(line.trim().toLowerCase()!=='history')return _run(line);cliPrint(cliPs()+' history','m');openHistory();cliPrint('открыл окно истории','a')}}
+if(window.DEMO)window.demoInit();
 /* ================= запуск ================= */
 (async()=>{setTheme(localStorage.theme||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'));buildDock();setTool('select');
   for(const b of await idb.all('boards'))boards[b.id]=b;
   const first=()=>{const b=createBoard('Мой первый проект','project');
     const tip=mk({type:'sticky',c:4,w:270,text:'Как пользоваться:\n• клик — выделить, ещё клик — редактировать\n• рамкой по фону — выделить несколько\n• колесо — зум, пробел/средняя кнопка — двигать холст\n• двойной клик по фону — добавить\n• P — карандаш, A — стрелка, I — пин, R — верёвка\n• Ctrl+V — картинка, ссылка или видео\n• 💡 и ✦ внизу — вдохновение и ИИ'},1300,80);b.items[tip.id]=tip;return b};
-  if(!Object.values(boards).some(b=>!b.deleted)&&!cfg.token)first();
+  if(!Object.values(boards).some(b=>!b.deleted)&&!cfg.token)(window.DEMO?window.demoSeed:first)();
   const start=boards[localStorage.cur]&&!boards[localStorage.cur].deleted?localStorage.cur:Object.values(boards).find(b=>!b.deleted)?.id;
   if(start)openBoard(start);bootScreen();setSync(cfg.token?'ok':'off');
   if(cfg.token){await sync();if(!Object.values(boards).some(b=>!b.deleted))openBoard(first().id)}

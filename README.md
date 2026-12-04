@@ -1,11 +1,30 @@
 # Partitura
 
+![Partitura](project/img/cover.png)
+
+**A visual board where ideas and tasks live together.** An infinite canvas with stickies, notes, checklists, kanban, progress, deadlines, images and video — with linked tasks, real-time collaboration and sync to your own private GitHub repository.
+
+**▶ Live demo:** https://naito33.github.io/partitura/?demo — no sign-up, everything stays in your browser.
+**Project page:** https://naito33.github.io/partitura/project/
+
+- **Linked tasks** — tasks with the same name complete together on every board.
+- **Real-time collaboration** — WebRTC peer-to-peer: live cursors, “is typing…”, edits merged by field, row and line.
+- **Your data, your GitHub** — boards sync to a private repo, with version history and per-board access rights.
+- **Bring your own AI** — Claude, OpenAI, Gemini, Groq, OpenRouter or a local model.
+- **Terminal** — every card has a permanent number: `go 12`, `done 12`, `prio 12 must`.
+
+Built from scratch in vanilla JavaScript — no framework, no build step, no backend of its own.
+
+---
+
+## По-русски
+
 Доски для проектов, идей и команды. Тема по умолчанию — «Терминал» (кнопка темы в шапке переключает: Терминал → Тёмная → Светлая).
 
 Бесконечный холст для идей, проектов и командной работы. Работает офлайн, ставится как приложение
 на Windows и Android, данные хранятся в вашем приватном репозитории GitHub, правки команды видны мгновенно.
 
-**Приложение:** https://naito33.github.io/boards-app/
+**Приложение:** https://naito33.github.io/partitura/
 
 ## Управление
 

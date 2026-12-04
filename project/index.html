@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Partitura — a visual board for ideas and tasks</title>
+<meta name="description" content="An infinite canvas where ideas, tasks and references live together. Linked tasks, real-time collaboration, GitHub sync and a terminal — built from scratch in vanilla JavaScript.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Partitura — a visual board for ideas and tasks">
+<meta property="og:description" content="Infinite canvas, linked tasks, real-time collaboration and GitHub sync. Built from scratch in vanilla JavaScript. Try the live demo in your browser.">
+<meta property="og:image" content="https://naito33.github.io/partitura/project/img/cover.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="627">
+<meta property="og:url" content="https://naito33.github.io/partitura/project/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#1f1f1e">
+<link rel="icon" href="../icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@900&family=Space+Grotesk:wght@400;500;600&family=Space+Mono:wght@400;700&family=Stardos+Stencil:wght@700&display=swap">
+<style>
+:root{--bg:#1c1c1b;--panel:#232322;--line:#363532;--tx:#d9d6ce;--mut:#8a877f;--bone:#d3d0c8;--orn:#e2561d;--ink:#151514;--fd:"Archivo","Arial Narrow",sans-serif;--fb:"Space Grotesk",system-ui,sans-serif;--fm:"Space Mono",ui-monospace,monospace}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--tx);font:400 17px/1.55 var(--fb);-webkit-font-smoothing:antialiased}
+body:before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.55;
+  background:radial-gradient(circle,rgba(214,209,198,.16) 1.1px,transparent 1.6px) 0 0/14px 14px;-webkit-mask:radial-gradient(ellipse 80% 60% at 70% 10%,#000 10%,transparent 75%);mask:radial-gradient(ellipse 80% 60% at 70% 10%,#000 10%,transparent 75%)}
+a{color:inherit}
+.wrap{width:min(1180px,100% - 48px);margin:0 auto}
+.m{font:400 11px/1.5 var(--fm);letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+.m b{color:var(--orn);font-weight:700}
+header.top{display:flex;align-items:center;justify-content:space-between;padding:22px 0}
+.brand{display:flex;align-items:center;gap:10px;font:900 18px var(--fd);text-transform:uppercase;letter-spacing:-.01em;color:var(--orn);text-decoration:none}
+.brand i{width:9px;height:9px;background:var(--orn);display:inline-block}
+nav a{margin-left:22px;text-decoration:none;color:var(--mut);font:400 12px var(--fm);letter-spacing:.1em;text-transform:uppercase}
+nav a:hover{color:var(--tx)}
+.hero{padding:70px 0 40px;display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:end}
+h1{font:900 clamp(56px,9vw,118px)/.86 var(--fd);letter-spacing:-.045em;text-transform:uppercase;margin:18px 0 0;color:var(--bone)}
+h1 span{color:var(--orn)}
+.lead{font-size:20px;line-height:1.5;color:var(--tx);max-width:520px;margin:0 0 26px}
+.cta{display:flex;gap:12px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:10px;padding:14px 22px;border:1px solid var(--line);background:var(--panel);color:var(--tx);text-decoration:none;font:700 12px var(--fm);letter-spacing:.12em;text-transform:uppercase;border-radius:2px;transition:border-color .2s,transform .2s}
+.btn:hover{border-color:var(--orn);transform:translateY(-1px)}
+.btn.pri{background:var(--orn);border-color:var(--orn);color:var(--ink)}
+.btn.pri:hover{filter:brightness(1.08)}
+.note{margin-top:14px;font:400 12px var(--fm);color:var(--mut);letter-spacing:.04em}
+.shot{position:relative;margin:26px 0 0;border:1px solid var(--line);background:#111;box-shadow:0 40px 80px -40px #000,0 0 0 1px rgba(255,255,255,.02) inset}
+.shot img{display:block;width:100%;height:auto}
+.shot:before{content:'';position:absolute;left:-1px;top:-1px;width:16px;height:16px;border-left:2px solid var(--orn);border-top:2px solid var(--orn)}
+.tape{position:absolute;top:-11px;left:50%;width:110px;height:22px;transform:translateX(-50%) rotate(-1.5deg);background:rgba(205,196,170,.75);box-shadow:0 1px 2px rgba(0,0,0,.3)}
+section{padding:90px 0 10px}
+h2{font:900 clamp(34px,5vw,58px)/.92 var(--fd);letter-spacing:-.035em;text-transform:uppercase;margin:10px 0 18px;color:var(--bone)}
+h2 small{display:block;font:700 26px/1 "Stardos Stencil",var(--fd);letter-spacing:.06em;color:rgba(211,208,200,.22);margin-bottom:8px}
+.sub{max-width:640px;color:var(--mut);margin:0 0 34px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.tag{position:relative;background:var(--bone);color:var(--ink);padding:16px 18px 44px;border-radius:2px;box-shadow:0 18px 30px -18px #000}
+.tag.o{background:var(--orn)}.tag.d{background:#1b1b1a;color:var(--tx);outline:1px solid #383733;outline-offset:-1px}
+.tag .k{display:flex;align-items:center;gap:8px;padding-bottom:8px;margin-bottom:10px;border-bottom:1px dashed currentColor;font:400 10px var(--fm);letter-spacing:.12em;text-transform:uppercase;opacity:.85}
+.tag .k:before{content:'';width:6px;height:6px;background:currentColor}
+.tag.d .k:before{background:var(--orn)}
+.tag h3{margin:0 0 6px;font:700 19px/1.25 var(--fb);letter-spacing:-.01em}
+.tag p{margin:0;font-size:15px;line-height:1.5;opacity:.85}
+.tag .n{position:absolute;right:14px;bottom:10px;font:900 20px var(--fd);opacity:.45}
+.tag .bc{position:absolute;left:18px;bottom:14px;width:44px;height:10px;opacity:.6;background:linear-gradient(90deg,currentColor 0 2px,#0000 2px 3px,currentColor 3px 4px,#0000 4px 7px,currentColor 7px 10px,#0000 10px 11px,currentColor 11px 12px,#0000 12px 15px,currentColor 15px 17px,#0000 17px 18px,currentColor 18px 19px,#0000 19px 22px,currentColor 22px 25px,#0000 25px 26px,currentColor 26px 27px,#0000 27px 29px,currentColor 29px 31px,#0000 31px 33px,currentColor 33px 34px)}
+.gal{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.gal figure{margin:0}.gal figure.wide{grid-column:1/-1}
+.gal figcaption{margin-top:10px;font:400 12px/1.5 var(--fm);color:var(--mut);letter-spacing:.04em}
+.gal figcaption b{color:var(--tx);font-weight:700}
+.stack{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:start}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line)}
+.facts div{background:var(--bg);padding:20px}
+.facts b{display:block;font:900 44px/1 var(--fd);letter-spacing:-.04em;color:var(--bone)}
+.facts span{font:400 11px/1.4 var(--fm);letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+ul.tech{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+ul.tech li{display:flex;justify-content:space-between;gap:20px;padding:12px 0;border-bottom:1px solid var(--line);font-size:15px}
+ul.tech li span{color:var(--mut);font:400 12px var(--fm);letter-spacing:.04em;text-align:right}
+.end{margin:100px 0 0;padding:60px 0;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:30px;flex-wrap:wrap}
+.end h2{margin:0}
+footer{padding:26px 0 40px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+@media (max-width:900px){.hero,.stack{grid-template-columns:1fr}.grid{grid-template-columns:1fr 1fr}.gal{grid-template-columns:1fr}nav{display:none}}
+@media (max-width:560px){.grid{grid-template-columns:1fr}.facts{grid-template-columns:1fr}.hero{padding-top:30px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top"><a class="brand" href="#"><i></i>Partitura</a><nav><a href="#features">Features</a><a href="#gallery">Gallery</a><a href="#build">How it’s built</a><a href="../?demo">Live demo</a></nav></header>
+
+<div class="hero">
+  <div>
+    <div class="m"><b>■</b> Personal project · 2026</div>
+    <h1>Ideas<br>and tasks<br>on one <span>board</span></h1>
+  </div>
+  <div>
+    <p class="lead">Partitura is an infinite canvas where stickies, checklists, kanban boards, images and video live side by side — and stay in sync with your team in real time.</p>
+    <div class="cta"><a class="btn pri" href="../?demo">Try the live demo →</a><a class="btn" href="#build">How it’s built</a></div>
+    <div class="note">No sign-up. The demo runs entirely in your browser.</div>
+  </div>
+</div>
+<div class="shot"><span class="tape"></span><img src="img/board.jpg" alt="A Partitura board: kanban, checklist, progress, deadline and stickies on a dark concrete background" width="1600" height="1000"></div>
+
+<section id="features">
+  <div class="m"><b>■</b> Features</div>
+  <h2><small>ZONE A</small>What it does</h2>
+  <p class="sub">Built for small teams who don’t want five tools for one project: the plan, the references and the to-dos sit on the same canvas.</p>
+  <div class="grid">
+    <div class="tag"><div class="k">canvas</div><h3>Every kind of card</h3><p>Stickies, notes, checklists, kanban, progress, deadlines, palettes, charts, images, video and embeds — on an infinite, zoomable board with sub-boards.</p><i class="bc"></i><b class="n">001</b></div>
+    <div class="tag o"><div class="k">tasks</div><h3>Linked tasks</h3><p>Tasks with the same name complete together on every board. Move a kanban card back and it returns to its exact place.</p><i class="bc"></i><b class="n">002</b></div>
+    <div class="tag d"><div class="k">team</div><h3>Real-time collaboration</h3><p>Peer-to-peer over WebRTC: live cursors, “is typing…”, and simultaneous edits merged by field, checklist row and line of text.</p><i class="bc"></i><b class="n">003</b></div>
+    <div class="tag d"><div class="k">data</div><h3>Your data, your GitHub</h3><p>Boards sync to a private GitHub repository. Version history lets you restore cards and pins; per-board access rights for teammates.</p><i class="bc"></i><b class="n">004</b></div>
+    <div class="tag"><div class="k">ai</div><h3>Bring your own AI</h3><p>Analyze a board, generate ideas or break work into tasks with Claude, OpenAI, Gemini, Groq, OpenRouter or a local model.</p><i class="bc"></i><b class="n">005</b></div>
+    <div class="tag o"><div class="k">terminal</div><h3>A terminal for the keyboard</h3><p>Every card has a permanent number. Type <code>go 12</code>, <code>done 12</code> or <code>prio 12 must</code> — the kanji on a card tells its status.</p><i class="bc"></i><b class="n">006</b></div>
+  </div>
+</section>
+
+<section id="gallery">
+  <div class="m"><b>■</b> Gallery</div>
+  <h2><small>ZONE B</small>Inside the demo</h2>
+  <div class="gal">
+    <figure><div class="shot"><img src="img/research.jpg" alt="A research board with pins and ropes connecting notes" loading="lazy" width="1600" height="1000"></div><figcaption><b>Research board.</b> Pins and ropes connect facts to a conclusion; pins stay attached when cards move.</figcaption></figure>
+    <figure><div class="shot"><img src="img/moodboard.jpg" alt="A moodboard with dot-matrix pictures, a palette and notes" loading="lazy" width="1600" height="1000"></div><figcaption><b>Moodboard.</b> Dot-matrix art, palettes and stencilled zones — the board is a material, not a spreadsheet.</figcaption></figure>
+    <figure class="wide"><div class="shot"><img src="img/terminal.jpg" alt="The built-in terminal listing cards with their numbers and status" loading="lazy" width="1600" height="1000"></div><figcaption><b>Terminal.</b> List cards with their numbers and status, jump to one, close tasks or ask the AI — without leaving the keyboard.</figcaption></figure>
+  </div>
+</section>
+
+<section id="build">
+  <div class="m"><b>■</b> Under the hood</div>
+  <h2><small>ZONE C</small>How it’s built</h2>
+  <div class="stack">
+    <div>
+      <p class="sub" style="margin-bottom:24px">No framework, no build step and no backend of its own. The whole app is three static files on GitHub Pages; storage, sync and collaboration are browser APIs plus the user’s own GitHub repository.</p>
+      <div class="facts"><div><b>0</b><span>frameworks,<br>no build step</span></div><div><b>~4.3k</b><span>lines of<br>vanilla JS</span></div><div><b>1</b><span>static site,<br>works offline</span></div></div>
+    </div>
+    <ul class="tech">
+      <li>Rendering <span>DOM + SVG + Canvas, custom pan/zoom</span></li>
+      <li>Storage <span>IndexedDB, offline-first PWA</span></li>
+      <li>Sync <span>GitHub Contents API, per-field merge</span></li>
+      <li>Collaboration <span>WebRTC data channels, encrypted signalling</span></li>
+      <li>AI <span>Anthropic SDK + OpenAI-compatible APIs</span></li>
+      <li>Sound <span>Synthesized with the Web Audio API</span></li>
+      <li>Import <span>tldraw .tldr files</span></li>
+    </ul>
+  </div>
+</section>
+
+<div class="end"><h2>Try it<br>in your browser</h2><div><a class="btn pri" href="../?demo">Open the live demo →</a><div class="note">Reset any time with “Reset demo”.</div></div></div>
+<footer><span class="m">Partitura · built by <a href="https://github.com/Naito33">Naito33</a></span><span class="m">Concrete system — <b>■</b> sector 07</span></footer>
+</div>
+</body>
+</html>
