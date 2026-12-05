@@ -74,7 +74,7 @@ ul.tech li span{color:var(--mut);font:400 12px var(--fm);letter-spacing:.04em;te
 .end{margin:100px 0 0;padding:60px 0;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:30px;flex-wrap:wrap}
 .end h2{margin:0}
 .live{position:relative;aspect-ratio:16/10;background:#111;border:1px solid var(--line);box-shadow:0 40px 80px -40px #000;overflow:hidden}
-.live iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none}
+.live iframe{position:absolute;left:0;top:0;width:1280px;height:800px;border:0;pointer-events:none;transform-origin:0 0}
 .live:before{content:'';position:absolute;left:-1px;top:-1px;width:16px;height:16px;border-left:2px solid var(--orn);border-top:2px solid var(--orn);z-index:2}
 .live a.over{position:absolute;right:18px;bottom:18px;z-index:3}
 .rec{display:inline-flex;align-items:center;gap:8px}.rec:before{content:'';width:8px;height:8px;border-radius:50%;background:var(--orn);animation:blink 1.4s infinite}
@@ -161,5 +161,9 @@ footer{padding:26px 0 40px;display:flex;justify-content:space-between;flex-wrap:
 <div class="end"><h2>Try it<br>in your browser</h2><div><a class="btn pri" href="../?demo">Open the live demo →</a><div class="note">Reset any time with “Reset demo”.</div></div></div>
 <footer><span class="m">Partitura · built by <a href="https://github.com/Naito33">Naito33</a></span><span class="m">Concrete system — <b>■</b> sector 07</span></footer>
 </div>
+<script>
+(()=>{const box=document.querySelector('.live'),f=box&&box.querySelector('iframe');if(!f)return;
+  const fit=()=>{f.style.transform='scale('+(box.clientWidth/1280)+')'};fit();new ResizeObserver(fit).observe(box)})();
+</script>
 </body>
 </html>
