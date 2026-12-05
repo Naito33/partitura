@@ -166,6 +166,8 @@ window.demoInit=function(){
   /* screenshot helpers: ?demo&shot&board=Moodboard&cli=cards&sel=kanban */
   if(q.has('shot')){document.documentElement.classList.add('demo-shot');const t=q.get('board');
     setTimeout(()=>{if(t){const b=Object.values(boards).find(x=>x.title===t);if(b)openBoard(b.id)}setTimeout(async()=>{await window.demoArt?.();fitView(true,true);
+      /* headless screenshots can't play YouTube: show the video's cover instead */
+      for(const f of document.querySelectorAll('.t-embed iframe')){const m=(f.src||'').match(/youtube\.com\/embed\/([\w-]+)/);if(m){const i=new Image();i.src='https://i.ytimg.com/vi/'+m[1]+'/hqdefault.jpg';i.style.cssText='width:100%;height:100%;object-fit:cover;display:block';f.replaceWith(i)}}
       const c=q.get('cli');if(c){openCli();for(const l of c.split(';'))cliRun(l)}const sl=q.get('sel');if(sl){const it=Object.values(board().items).find(i=>i.type===sl);if(it)setSel([it.id])}},900)},600)}
 };
 /* --- auto tour for the project page (?demo&tour) --- */
