@@ -1218,6 +1218,36 @@ li[data-rid]{position:relative}
 #tourCap{position:fixed;left:50%;top:76px;transform:translate(-50%,10px);z-index:300000;padding:10px 16px;background:rgba(24,24,23,.95);border:1px solid #3a3936;border-left:3px solid var(--orn,#e2561d);color:#d9d6ce;font:400 14px/1.3 "Space Mono",monospace;letter-spacing:.02em;opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;white-space:nowrap}
 #tourCap.on{opacity:1;transform:translate(-50%,0)}
 .demo-tour #toast{display:none!important}
+/* v53: тише «белое», диаграммы/таймлайн/видео на тёмных пластинах, новая разметка важности */
+[data-theme=liquid][data-glass=concrete]{--bone:#c5c0b4}
+.lq[data-glass=concrete] #cards>.card:is(.t-chart,.t-gantt,.t-embed,.t-video,.t-link):not(.bare):not(.tint){--pl:#1b1b1a;--tx:#d9d6ce;--mut:#8a8780;--line:rgba(255,255,255,.1);--line2:rgba(255,255,255,.16);--card:#1b1b1a;color:#d9d6ce;outline:1px solid #383733;outline-offset:-1px}
+.lq[data-glass=concrete] :is(svg.ch,.gbox svg) :is(rect,path){rx:1;ry:1}
+.lq[data-glass=concrete] :is(svg.ch,.gbox svg) text{fill:#8a8780;font-family:"Space Mono",monospace;font-size:10px}
+.lq[data-glass=concrete] .gbox .gl{fill:#c5c0b4;font-family:"Space Grotesk",sans-serif}
+.lq[data-glass=concrete] .t-embed iframe{filter:grayscale(.75) sepia(.12) brightness(.82) contrast(1.06);transition:filter .35s}
+.lq[data-glass=concrete] .t-embed:is(:hover,.sel) iframe{filter:none}
+/* важность: никаких полос «опасность» — цветная метка слева и чёткий ярлык */
+.lq[data-glass=concrete] #cards>.card[data-prio]:not(.bare):not(.t-frame):not(.t-shape):not(.t-heading){background:var(--pl)!important}
+.lq[data-glass=concrete] #cards>.card[data-prio]:not(.bare):not(.t-image){padding-bottom:26px!important}
+.lq[data-glass=concrete] #cards>.card[data-prio]:not(.bare):not(.t-image):before{bottom:6px}
+.lq[data-glass=concrete] #cards>.card[data-prio]:not(.bare):not(.t-image):after{bottom:9px}
+.lq[data-glass=concrete] #cards>.card[data-prio=must]:not(.t-frame){--prc:#e2561d}
+.lq[data-glass=concrete] #cards>.card[data-prio=should]:not(.t-frame){--prc:#7f93a3}
+.lq[data-glass=concrete] #cards>.card[data-prio=nope]:not(.t-frame){--prc:#6a6862;opacity:.5;filter:saturate(.35)}
+.lq[data-glass=concrete] #cards>.card[data-prio]:not(.bare):not(.t-frame):not(.t-shape):not(.t-heading):not([data-prio=inbox]){background:linear-gradient(90deg,var(--prc) 0 7px,#151514 7px 9px,transparent 9px) left/100% 100% no-repeat,var(--pl)!important}
+.lq[data-glass=concrete] #cards>.card[data-prio]>.hd{padding-left:12px}
+.lq[data-glass=concrete] .prio-b{top:-11px!important;left:14px!important;padding:3px 9px 3px 8px!important;border-radius:0!important;background:var(--prc,#151514)!important;color:#151514!important;font:700 10px/1.2 "Space Mono",monospace!important;letter-spacing:.1em;text-transform:uppercase;box-shadow:0 4px 10px -4px rgba(0,0,0,.6)!important}
+.lq[data-glass=concrete] #cards>.card[data-prio=nope] .prio-b{background:#2a2a28!important;color:#a8a59d!important;outline:1px solid #55534e}
+/* зоны: свой цвет у каждой — рамка, заливка и трафаретное название */
+.lq[data-glass=concrete] #cards>.card.t-frame[data-prio]{--zc:#8a877f;border:1px solid color-mix(in srgb,var(--zc) 45%,transparent)!important;border-top:4px solid var(--zc)!important;background-color:color-mix(in srgb,var(--zc) 7%,rgba(0,0,0,.12))!important}
+.lq[data-glass=concrete] #cards>.card.t-frame[data-prio=must]{--zc:#e2561d}
+.lq[data-glass=concrete] #cards>.card.t-frame[data-prio=should]{--zc:#7f93a3}
+.lq[data-glass=concrete] #cards>.card.t-frame[data-prio=nope]{--zc:#55534e;border-style:dashed!important;border-top-style:solid!important}
+.lq[data-glass=concrete] #cards>.card.t-frame[data-prio=inbox]{--zc:#c5c0b4}
+.lq[data-glass=concrete] #cards>.card.t-frame[data-prio] .ttl{color:var(--zc)!important;-webkit-text-fill-color:var(--zc)!important;opacity:.85}
+.lq[data-glass=concrete] #cards>.card.t-frame[data-prio=nope] .ttl{opacity:.6}
+.lq[data-glass=concrete] #cards>.card.t-frame[data-prio] :is(.zdot){display:none}
+.lq[data-glass=concrete] #cards>.card.t-frame[data-prio] .zc{font:700 13px "Space Mono",monospace;background:var(--zc);color:#151514;border-radius:0;padding:2px 8px}
 </style>
 </head>
 <body data-tool="select">
@@ -1297,8 +1327,8 @@ li[data-rid]{position:relative}
 <input type="file" id="importPick" accept=".json,.tldr,application/json" hidden>
 <div id="toast" class="glass"></div>
 <div id="tip"></div>
-<script src="demo.js?v=52"></script>
-<script src="app.js?v=52"></script>
-<script src="extras.js?v=52"></script>
+<script src="demo.js?v=53"></script>
+<script src="app.js?v=53"></script>
+<script src="extras.js?v=53"></script>
 </body>
 </html>

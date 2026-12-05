@@ -13,7 +13,7 @@
 - **Bring your own AI** — Claude, OpenAI, Gemini, Groq, OpenRouter or a local model.
 - **Terminal** — every card has a permanent number: `go 12`, `done 12`, `prio 12 must`.
 - **Timeline and charts** — a Gantt chart from due dates, live charts, YouTube/Figma/Docs embeds.
-- **Mind maps and flowcharts**, **priority zones** with hazard stripes and an ACCEPTED stamp for finished checklists.
+- **Mind maps and flowcharts**, **priority zones** with color marks and an ACCEPTED stamp for finished checklists.
 
 Built from scratch in vanilla JavaScript — no framework, no build step, no backend of its own.
 

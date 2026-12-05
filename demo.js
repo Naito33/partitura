@@ -17,7 +17,7 @@ const store=new Proxy({},{get:(_,k)=>{if(k==='getItem')return n=>real.getItem(P+
 try{Object.defineProperty(window,'localStorage',{value:store,configurable:true})}catch(e){console.warn('demo storage',e)}
 const _open=indexedDB.open.bind(indexedDB);indexedDB.open=(n,v)=>_open(n==='boards-app'?DB:n,v);
 /* --- defaults for visitors --- */
-const ls=window.localStorage;if(!ls.demoV){ls.demoV='1';ls.myName='Guest';ls.sfx=TOUR?'0':'1';ls.sfxVol='0.45';ls.bootOff='1';ls.kinds='1';ls.live='0';ls.cnPal='orange';ls.glassV='concrete26';ls.glass='concrete';ls.jp='0'}
+const ls=window.localStorage;if(!ls.demoV){ls.demoV='1';ls.myName='Guest';ls.sfx='1';ls.sfxVol='0.45';ls.bootOff='1';ls.kinds='1';ls.live='0';ls.cnPal='orange';ls.glassV='concrete26';ls.glass='concrete';ls.jp='0'}
 document.documentElement.lang='en';document.title='Partitura — live demo';
 /* --- English dates --- */
 for(const m of['toLocaleDateString','toLocaleString','toLocaleTimeString']){const f=Date.prototype[m];Date.prototype[m]=function(l,...a){return f.call(this,l==='ru'?'en-US':l,...a)}}
@@ -153,14 +153,19 @@ window.demoInit=function(){
       const c=q.get('cli');if(c){openCli();for(const l of c.split(';'))cliRun(l)}const sl=q.get('sel');if(sl){const it=Object.values(board().items).find(i=>i.type===sl);if(it)setSel([it.id])}},900)},600)}
 };
 /* --- auto tour for the project page (?demo&tour) --- */
+let tourSound=false,tourSeen=true;
+addEventListener('message',e=>{if(e.origin!==location.origin)return;const d=e.data||{};if('tourSound'in d)tourSound=!!d.tourSound;if('tourVisible'in d)tourSeen=!!d.tourVisible;
+  try{if(tourSound&&tourSeen){sfxInit();if(sfxCtx.state==='suspended')sfxCtx.resume()}else if(typeof sfxCtx!=='undefined'&&sfxCtx&&sfxCtx.state==='running')sfxCtx.suspend()}catch{}});
 async function runTour(){const W=ms=>new Promise(r=>setTimeout(r,ms));
+  {const _s=sfx;sfx=function(k){if(!tourSound||!tourSeen||document.hidden)return;return _s(k)}}
+  parent?.postMessage({tourReady:true},location.origin);
   const cur_=document.createElement('div');cur_.id='tourCur';cur_.innerHTML='<svg width="26" height="30" viewBox="0 0 18 20"><path d="M2 2l13 6.5-6 1.5-2.5 6z" fill="#e2561d" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>';document.body.append(cur_);
   const cap=document.createElement('div');cap.id='tourCap';document.body.append(cap);
   let cx=innerWidth*.5,cy=innerHeight*.6;const place=(x,y)=>{cx=x;cy=y;cur_.style.transform=`translate(${x}px,${y}px)`};place(cx,cy);
   const to=async(el,dx=.5,dy=.5,ms=900)=>{if(!el)return;const r=el.getBoundingClientRect();cur_.style.transition=`transform ${ms}ms cubic-bezier(.4,.0,.2,1)`;place(r.left+r.width*dx,r.top+r.height*dy);await W(ms+80)};
-  const tap=async()=>{cur_.classList.add('tap');await W(160);cur_.classList.remove('tap')};
+  const tap=async()=>{cur_.classList.add('tap');sfx('tick');await W(160);cur_.classList.remove('tap')};
   const say=t=>{cap.textContent=t;cap.classList.toggle('on',!!t)};
-  const B=t=>Object.values(boards).find(b=>b.title===t);const go=async t=>{openBoard(B(t).id);await W(500);fitView(true,true);await W(900)};
+  const B=t=>Object.values(boards).find(b=>b.title===t);const go=async t=>{sfx('board');openBoard(B(t).id);await W(500);fitView(true,true);await W(900)};
   try{
     await go('Product launch');
     const b=board(),td=Object.values(b.items).find(i=>i.type==='todo'),kb=Object.values(b.items).find(i=>i.type==='kanban');
@@ -168,7 +173,7 @@ async function runTour(){const W=ms=>new Promise(r=>setTimeout(r,ms));
     say('…and the kanban card with the same name moves to Done');await to(elOf(kb.id)?.querySelectorAll('.kc')[2],.5,.35,800);await W(1600);
     say('Move a task forward');const nxt=elOf(kb.id)?.querySelector('.kc .kt button[title="Next"],.kc .kt button[title="Дальше"]');await to(nxt);await tap();nxt?.click();await W(1400);
     say('Every card has a number — the terminal speaks it');openCli();await W(300);const inp=document.querySelector('#cli input');
-    for(const ch of'cards'){inp.value+=ch;await W(110)}await W(250);cliRun(inp.value);inp.value='';await W(2600);document.getElementById('cli').hidden=true;
+    for(const ch of'cards'){inp.value+=ch;sfx('type');await W(110)}await W(250);sfx('enter');cliRun(inp.value);inp.value='';await W(2600);document.getElementById('cli').hidden=true;
     say('Zones, priorities and the ACCEPTED stamp');await go('Triage');await W(2200);
     say('Mind maps and flowcharts');await go('Ideas map');await W(2200);
     say('Timeline, charts and live embeds');await go('Timeline');await W(2600);
@@ -247,7 +252,7 @@ window.demoSeed=function(){const iso=d=>new Date(Date.now()+d*864e5).toISOString
     {type:'heading',x:0,y:-110,text:'Triage',w:520},
     {type:'frame',x:0,y:0,w:400,h:560,title:'Inbox',c:3,inbox:true},{type:'frame',x:440,y:0,w:400,h:560,title:'Must have',c:2,prio:'must'},
     {type:'frame',x:880,y:0,w:400,h:560,title:'Less important',c:1,prio:'should'},{type:'frame',x:1320,y:0,w:400,h:560,title:'Not needed',c:0,prio:'nope'},
-    {type:'sticky',x:30,y:80,w:200,text:'Dark mode for exports',c:5},{type:'note',x:30,y:290,w:330,html:'<b>How it works</b><br>Drag a card into a zone, or select it and press 1, 2 or 3. Cards with a priority get a hazard stripe.'},
+    {type:'sticky',x:30,y:80,w:200,text:'Dark mode for exports',c:5},{type:'note',x:30,y:290,w:330,html:'<b>How it works</b><br>Drag a card into a zone, or select it and press 1, 2 or 3. Each priority gets its own color mark and label.'},
     {type:'sticky',x:470,y:80,w:200,text:'Fix sync on slow networks',c:2,prio:'must'},{type:'todo',x:470,y:300,w:330,title:'Security review',prio:'must',rows:[{id:U(),text:'Token scopes',done:true},{id:U(),text:'Access rights',done:true},{id:U(),text:'Encrypted signalling',done:true}]},
     {type:'sticky',x:910,y:80,w:200,text:'Keyboard shortcuts cheat sheet',c:1,prio:'should'},{type:'sticky',x:1130,y:120,w:130,text:'Emoji reactions',c:5,prio:'should'},
     {type:'sticky',x:1350,y:80,w:200,text:'Third color theme',c:6,prio:'nope'}]};

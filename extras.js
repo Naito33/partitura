@@ -206,7 +206,7 @@ function addShape(k){const d=k==='diamond'?[170,120]:k==='ellipse'?[170,90]:k===
 /* ================= диаграммы ================= */
 const CHARTS={bar:'Столбчатая',hbar:'Горизонтальная',line:'Линейная',area:'С областями',pie:'Круговая',donut:'Кольцевая',radar:'Радар',gauge:'Спидометр'};
 const CSRC={manual:'Свои данные',status:'Задачи: готово / открыто',kanban:'Канбан по колонкам',who:'Открытые задачи по людям',deadline:'Задачи по срокам',progress:'Прогресс доски (%)'};
-const PAL=['#7c6cff','#22d3ee','#34d399','#fbbf24','#f472b6','#f87171','#60a5fa','#a78bfa'];
+const PAL=['#7c6cff','#22d3ee','#34d399','#fbbf24','#f472b6','#f87171','#60a5fa','#a78bfa'];let G_OK='#34d399',G_BAD='#f87171';
 function chartData(it,b=board()){const T=allTasks(b);switch(it.src||'manual'){
   case'status':return[{l:'Готово',v:T.filter(t=>t.done).length},{l:'Открыто',v:T.filter(t=>!t.done).length}];
   case'kanban':{const m=new Map();for(const k of live(b))if(k.type==='kanban')for(const c of k.cols)m.set(c.title,(m.get(c.title)||0)+c.tasks.length);return[...m].map(([l,v])=>({l,v}))}
@@ -254,7 +254,7 @@ function ganttSvg(b,W){const T=allTasks(b).filter(t=>t.due).sort((a,c)=>a.due.lo
   const t0=Math.min(today,...st)-day,t1=Math.max(today,...T.map(t=>dateOf(t.due).getTime()))+2*day;const LW=Math.min(170,W*.32),PW=W-LW-30,rowH=26,H=T.length*rowH+30;
   const X=t=>LW+(t-t0)/(t1-t0)*PW;let s='';const span=(t1-t0)/day,step=span>90?14:span>30?7:span>12?2:1;
   for(let t=t0;t<=t1;t+=day*step){const d=new Date(t);s+=`<line x1="${X(t)}" y1="18" x2="${X(t)}" y2="${H}" stroke="var(--line)"/><text x="${X(t)+2}" y="12" class="gt">${d.getDate()}.${String(d.getMonth()+1).padStart(2,'0')}</text>`}
-  T.forEach((t,i)=>{const y=24+i*rowH,a=X(st[i]),z=X(dateOf(t.due).getTime()+day),over=!t.done&&daysTo(t.due)<0,col=t.done?'#34d399':over?'#f87171':PAL[i%8];
+  T.forEach((t,i)=>{const y=24+i*rowH,a=X(st[i]),z=X(dateOf(t.due).getTime()+day),over=!t.done&&daysTo(t.due)<0,col=t.done?G_OK:over?G_BAD:PAL[i%8];
     s+=`<text x="${LW-8}" y="${y+13}" text-anchor="end" class="gl${t.done?' gd':''}">${esc((t.text||'Без названия').slice(0,26))}</text><rect class="growx" style="animation-delay:${i*40}ms" x="${a}" y="${y+2}" width="${Math.max(6,z-a)}" height="17" rx="6" fill="${col}" opacity="${t.done?.55:.92}"/>`+(t.who?`<text x="${z+5}" y="${y+15}" class="gt">${esc(t.who)}</text>`:'')});
   const tx=X(today);s+=`<line x1="${tx}" y1="14" x2="${tx}" y2="${H}" stroke="var(--bad)" stroke-width="1.5" stroke-dasharray="4 3"/><text x="${tx}" y="${H+12}" text-anchor="middle" class="gt" style="fill:var(--bad)">сегодня</text>`;
   return`<svg class="ch" viewBox="0 0 ${W} ${H+16}">${s}</svg>`}
@@ -1776,6 +1776,10 @@ async function renderHistory(body,b){if(!cfg.token){body.append(h('div',{classNa
 CMDS.history='history — версии доски: вернуть пины или карточки';
 {const _run=cliRun;cliRun=function(line){if(line.trim().toLowerCase()!=='history')return _run(line);cliPrint(cliPs()+' history','m');openHistory();cliPrint('открыл окно истории','a')}}
 if(window.DEMO)window.demoInit();
+
+/* v53: диаграммы и таймлайн — в палитре «Бетона»; зона «Разобрать» помечается */
+PAL.splice(0,PAL.length,'#e2561d','#7f93a3','#d9a441','#8c9a86','#b4554b','#c9c6be','#9a8f84','#5f6b73');G_OK='#8c9a86';G_BAD='#b4554b';
+{const _ct=cnTag;cnTag=function(el){_ct(el);const it=board()?.items?.[el.dataset?.id];if(it?.type==='frame'){if(it.inbox)el.dataset.prio='inbox';else if(!it.prio)delete el.dataset.prio}}}
 /* ================= запуск ================= */
 (async()=>{setTheme(localStorage.theme||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'));buildDock();setTool('select');
   for(const b of await idb.all('boards'))boards[b.id]=b;
