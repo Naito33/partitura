@@ -77,6 +77,7 @@ ul.tech li span{color:var(--mut);font:400 12px var(--fm);letter-spacing:.04em;te
 .live video{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;background:#151514}
 .live:before{content:'';position:absolute;left:-1px;top:-1px;width:16px;height:16px;border-left:2px solid var(--orn);border-top:2px solid var(--orn);z-index:2}
 .live a.over{position:absolute;right:18px;bottom:18px;z-index:3}
+.live .snd{position:absolute;left:18px;bottom:18px;z-index:3;cursor:pointer;background:rgba(28,28,27,.88)}.live .snd[aria-pressed=true]{border-color:var(--orn);color:var(--orn)}
 .rec{display:inline-flex;align-items:center;gap:8px}.rec:before{content:'';width:8px;height:8px;border-radius:50%;background:var(--orn);animation:blink 1.4s infinite}
 @keyframes blink{50%{opacity:.25}}
 footer{padding:26px 0 40px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
@@ -104,8 +105,8 @@ footer{padding:26px 0 40px;display:flex;justify-content:space-between;flex-wrap:
 <section id="tour">
   <div class="m"><b>■</b> 80-second walkthrough</div>
   <h2><small>TOUR</small>Building a real board</h2>
-  <p class="sub">A plan for opening a small coffee shop, made from scratch: ideas on stickies, a section, a checklist, a kanban, a deadline and live progress — then priorities, linked tasks and the terminal.</p>
-  <div class="live"><video src="img/tour.webm" muted loop playsinline preload="metadata" aria-label="Recording: building a board for a coffee shop opening in Partitura"></video><a class="btn pri over" href="../?demo">Try it yourself →</a></div>
+  <p class="sub">A plan for opening a small coffee shop, built from an empty board: stickies from the dock and the right-click menu, a section, a checklist, a kanban, a deadline, live progress, arrows, a reference picture, hanging priority tags, linked tasks — and the terminal running the board. With music and the app's own sounds.</p>
+  <div class="live"><video src="img/tour.webm" muted loop playsinline preload="metadata" aria-label="Recording: building a board for a coffee shop opening in Partitura"></video><button class="btn snd" type="button" aria-pressed="false">♪ Sound on</button><a class="btn pri over" href="../?demo">Try it yourself →</a></div>
 </section>
 
 <section id="features">
@@ -164,7 +165,8 @@ footer{padding:26px 0 40px;display:flex;justify-content:space-between;flex-wrap:
 <script>
 (()=>{const v=document.querySelector('.live video');if(!v)return;
   new IntersectionObserver(es=>{if(es[0].isIntersecting){v.play().catch(()=>{})}else v.pause()},{threshold:.4}).observe(v);
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)v.pause()})})();
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)v.pause()});
+  const b=document.querySelector('.live .snd');b.onclick=()=>{v.muted=!v.muted;b.setAttribute('aria-pressed',String(!v.muted));b.textContent=v.muted?'♪ Sound on':'♪ Sound off';if(!v.muted)v.play().catch(()=>{})}})();
 </script>
 </body>
 </html>

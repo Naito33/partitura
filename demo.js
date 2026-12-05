@@ -169,80 +169,139 @@ let tourSound=false,tourSeen=true;
 addEventListener('message',e=>{if(e.origin!==location.origin)return;const d=e.data||{};if('tourSound'in d)tourSound=!!d.tourSound;if('tourVisible'in d)tourSeen=!!d.tourVisible;
   try{if(tourSound&&tourSeen){sfxInit();if(sfxCtx.state==='suspended')sfxCtx.resume()}else if(typeof sfxCtx!=='undefined'&&sfxCtx&&sfxCtx.state==='running')sfxCtx.suspend()}catch{}});
 async function runTour(){const W=ms=>new Promise(r=>setTimeout(r,ms));
-  {const _s=sfx;sfx=function(k){if(!tourSound||!tourSeen||document.hidden)return;return _s(k)}}
+  const REC=q.has('rec');let rec=null,chunks=[],music=null;
+  if(REC)tourSound=true;
+  {const _s=sfx;sfx=function(k){if(!tourSound||!tourSeen||document.hidden)return;if(k==='type')k='key';return _s(k)}}
   parent?.postMessage({tourReady:true},location.origin);
-  const REC=q.has('rec');let rec=null,chunks=[];
-  if(REC){try{const st=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:30,width:1920,height:1080},audio:false,preferCurrentTab:true,selfBrowserSurface:'include'});
-    rec=new MediaRecorder(st,{mimeType:MediaRecorder.isTypeSupported('video/webm;codecs=vp9')?'video/webm;codecs=vp9':'video/webm',videoBitsPerSecond:4.5e6});rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);rec.start(1000);await W(600)}catch(e){document.title='REC-ERROR '+e.message;return}}
+  /* --- audio: app sounds + original background loop, routed into the recording --- */
+  let recDest=null;
+  const audioSetup=()=>{try{sfxCtx??=new AudioContext();const a=sfxCtx;recDest=a.createMediaStreamDestination();
+    const _c=AudioNode.prototype.connect;AudioNode.prototype.connect=function(t,...r){const res=_c.call(this,t,...r);if(t===a.destination&&this.context===a)try{_c.call(this,recDest)}catch{}return res};
+    sfxInit();if(a.state==='suspended')a.resume();music=startMusic(a)}catch(e){console.warn('audio',e)}};
+  if(REC){audioSetup();try{const st=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:30,width:1920,height:1080},audio:false,preferCurrentTab:true,selfBrowserSurface:'include'});
+    const ms=new MediaStream([...st.getVideoTracks(),...(recDest?recDest.stream.getAudioTracks():[])]);
+    const mt=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
+    rec=new MediaRecorder(ms,{mimeType:mt,videoBitsPerSecond:4.5e6,audioBitsPerSecond:128000});rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);rec.start(1000);await W(500)}catch(e){document.title='REC-ERROR '+e.message;return}}
   const cur_=document.createElement('div');cur_.id='tourCur';cur_.innerHTML='<svg width="26" height="30" viewBox="0 0 18 20"><path d="M2 2l13 6.5-6 1.5-2.5 6z" fill="#e2561d" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>';document.body.append(cur_);
   const cap=document.createElement('div');cap.id='tourCap';cap.innerHTML='<i></i><span></span>';document.body.append(cap);
-  let step=0;const say=async(t,hold=0)=>{if(!t){cap.classList.remove('on');return}cap.classList.remove('on');await W(220);step++;cap.querySelector('i').textContent=String(step).padStart(2,'0');cap.querySelector('span').textContent=t;cap.classList.add('on');if(hold)await W(hold)};
-  const place_=(x,y,ms=0)=>{cur_.style.transition=ms?`transform ${ms}ms cubic-bezier(.45,.05,.25,1)`:'none';cur_.style.transform=`translate(${x}px,${y}px)`};
-  place_(innerWidth*.55,innerHeight*.7);
+  let step=0;const say=async(t,hold=0)=>{if(!t){cap.classList.remove('on');return}cap.classList.remove('on');await W(160);step++;cap.querySelector('i').textContent=String(step).padStart(2,'0');cap.querySelector('span').textContent=t;cap.classList.add('on');if(hold)await W(hold)};
+  let cx=innerWidth*.55,cy=innerHeight*.7;
+  const place_=(x,y,ms=0)=>{cx=x;cy=y;cur_.style.transition=ms?`transform ${ms}ms cubic-bezier(.45,.05,.25,1)`:'none';cur_.style.transform=`translate(${x}px,${y}px)`};
+  place_(cx,cy);
   const vr=()=>vp.getBoundingClientRect();const scr=(wx,wy)=>{const r=vr();return[r.left+view.x+wx*view.s,r.top+view.y+wy*view.s]};
-  const to=async(t,ms=850)=>{let x,y;if(t instanceof Element){const r=t.getBoundingClientRect();x=r.left+r.width*.5;y=r.top+r.height*.55}else[x,y]=scr(t[0],t[1]);place_(x,y,ms);await W(ms+60)};
-  const tap=async()=>{cur_.classList.add('tap');sfx('tick');await W(170);cur_.classList.remove('tap');await W(120)};
+  const to=async(t,ms=520)=>{let x,y;if(t instanceof Element){const r=t.getBoundingClientRect();x=r.left+r.width*.5;y=r.top+r.height*.55}else[x,y]=scr(t[0],t[1]);place_(x,y,ms);await W(ms+40)};
+  const tap=async()=>{cur_.classList.add('tap');sfx('tick');await W(120);cur_.classList.remove('tap');await W(80)};
   const dockBtn=re=>[...document.querySelectorAll('#dock button')].find(b=>re.test(b.dataset.tip||b.title||''));
-  const look=async(x,y,w,h,ms=1300)=>{const V=vr(),pad=90;const s=Math.min(1.1,Math.min((V.width-pad*2)/w,(V.height-pad*2-90)/h));const t={s,x:V.width/2-(x+w/2)*s,y:V.height/2+35-(y+h/2)*s},f={...view},t0=performance.now();
-    await new Promise(res=>{const st=n=>{const k=Math.min(1,(n-t0)/ms),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;view={x:f.x+(t.x-f.x)*e,y:f.y+(t.y-f.y)*e,s:f.s+(t.s-f.s)*e};applyView();if(k<1)requestAnimationFrame(st);else res()};requestAnimationFrame(st)})};
-  const typeEl=async(el,text,ms=58)=>{if(!el)return;const inp=el.matches('input,textarea');for(const ch of text){if(inp)el.value+=ch;else el.textContent+=ch;sfx('type');await W(ms+(ch===' '?40:0))}};
+  const ctxBtn=re=>[...document.querySelectorAll('#ctx button')].find(b=>re.test(b.title||b.textContent||''));
+  const menuItem=re=>[...document.querySelectorAll('.pop button,.pop .mi,.pop [role=menuitem]')].find(b=>re.test(b.textContent||''));
+  const look=async(x,y,w,h,ms=1000,max=1.1)=>{const V=vr(),pad=80;const s=Math.min(max,Math.min((V.width-pad*2)/w,(V.height-pad*2-90)/h));const t={s,x:V.width/2-(x+w/2)*s,y:V.height/2+35-(y+h/2)*s},f={...view},t0=performance.now();
+    await new Promise(res=>{const st=n=>{const k=Math.max(0,Math.min(1,(n-t0)/ms)),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;view={x:f.x+(t.x-f.x)*e,y:f.y+(t.y-f.y)*e,s:f.s+(t.s-f.s)*e};applyView();if(k<1)requestAnimationFrame(st);else res()};requestAnimationFrame(st)})};
+  const typeEl=async(el,text,ms=34)=>{if(!el)return;const inp=el.matches('input,textarea');for(const ch of text){if(inp)el.value+=ch;else el.textContent+=ch;sfx('key');await W(ms+(ch===' '?22:0)+Math.random()*18)}};
   const card=it=>elOf(it.id);const T=sel=>document.querySelector(sel);
   const iso=d=>new Date(Date.now()+d*864e5).toISOString().slice(0,10);
-  const move=async(it,x,y,ms=900)=>{const el=card(it);await to(el.querySelector('.hd')||el,700);await tap();const x0=it.x,y0=it.y,t0=performance.now();document.body.classList.add('dragging');
-    await new Promise(res=>{const f=n=>{const k=Math.min(1,(n-t0)/ms),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;it.x=Math.round(x0+(x-x0)*e);it.y=Math.round(y0+(y-y0)*e);place(el,it);
+  const move=async(it,x,y,ms=800)=>{const el=card(it);await to(el.querySelector('.hd')||el,450);await tap();sfx('tool');const x0=it.x,y0=it.y,t0=performance.now();document.body.classList.add('dragging');
+    await new Promise(res=>{const f=n=>{const k=Math.max(0,Math.min(1,(n-t0)/ms)),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;it.x=Math.round(x0+(x-x0)*e);it.y=Math.round(y0+(y-y0)*e);place(el,it);
       const r=(el.querySelector('.hd')||el).getBoundingClientRect();place_(r.left+r.width*.5,r.top+r.height*.55);drawLinks();if(k<1)requestAnimationFrame(f);else res()};requestAnimationFrame(f)});
-    document.body.classList.remove('dragging');edit(it,{x:it.x,y:it.y})};
+    document.body.classList.remove('dragging');edit(it,{x:it.x,y:it.y});sfx('copy')};
+  const sticky=async(t,x,y,c,via)=>{let it;
+    if(via==='menu'){const[sx,sy]=scr(x+40,y+40);place_(sx,sy,500);await W(540);await tap();showCanvasMenu(sx,sy);sfx('open');await W(420);const mi=menuItem(/Sticky|Стикер/);if(mi){await to(mi,380);await tap()}closePops();
+      it=addItem({type:'sticky',text:'',c,w:210,noFocus:true,noSelect:true},x,y)}
+    else{await to(dockBtn(/Sticky|Стикер/),480);await tap();it=addItem({type:'sticky',text:'',c,w:210,noFocus:true,noSelect:true},x,y)}
+    await W(220);const tx=card(it).querySelector('.txt');await to(tx,380);await typeEl(tx,t);edit(it,{text:t});await W(220);return it};
+  const cliType=async cmd=>{const inp=T('#cli input');for(const ch of cmd){inp.value+=ch;sfx('key');await W(42+Math.random()*25)}await W(220);sfx('ok');cliRun(inp.value);inp.value='';await W(300)};
+  const noOf=it=>it.no??board().items[it.id]?.no;
   try{
-    const b=board();view.s=1;view.x=vr().width/2-380;view.y=230;applyView();
-    await say('A new project: opening a small coffee shop called Grain',2600);
-    /* 1. title */
-    await say('Give the board a title');const hd=addItem({type:'heading',text:'',w:560,noFocus:true,noSelect:true},0,-120);await W(300);
-    await to(card(hd).querySelector('.txt')||card(hd));await tap();await typeEl(card(hd).querySelector('.txt'),'Grain — coffee shop');edit(hd,{text:'Grain — coffee shop'});await W(700);
-    /* 2. stickies */
-    await say('Dump the first ideas on stickies');const sb=dockBtn(/Sticky|Стикер/);
-    const ideas=[['Near the campus',0,10,1],['Six drinks, no food',240,30,3],['Budget: 40k',560,240,2]];const st=[];
-    for(const[t,x,y,c]of ideas){await to(sb,650);await tap();const it=addItem({type:'sticky',text:'',c,w:210,noFocus:true,noSelect:true},x,y);st.push(it);await W(350);
-      const tx=card(it).querySelector('.txt');await to(tx,600);await typeEl(tx,t);edit(it,{text:t});await W(500)}
-    await W(600);
-    /* 3. section */
-    await say('Group them into a section and drag the stray one in');const fr=addItem({type:'frame',title:'',w:740,h:250,noFocus:true,noSelect:true},-30,-50);await W(400);
-    const ti=card(fr).querySelector('.ttl');await to(ti);await tap();await typeEl(ti,'Ideas',90);edit(fr,{title:'Ideas'});ti.dispatchEvent(new Event('input'));await W(500);
-    await move(st[2],480,20,1100);await W(900);
-    /* 4. checklist */
-    await look(-40,-140,1140,440);await say('Turn ideas into a checklist');const cb=dockBtn(/Checklist|Чек-лист/);await to(cb,700);await tap();
-    const td=addItem({type:'todo',title:'',rows:[],w:300,noFocus:true,noSelect:true},760,-50);await W(400);
-    const tt=card(td).querySelector('input.ttl');await to(tt);await typeEl(tt,'Before opening');edit(td,{title:'Before opening'});
-    for(const r of['Sign the lease','Buy an espresso machine','Hire 2 baristas','Soft opening']){const row={id:uid(),text:'',done:false};edit(td,()=>td.rows.push(row));rerenderCard(td.id);await W(250);
-      const rt=card(td).querySelector(`li[data-rid="${row.id}"] .rt`);await to(rt,450);await typeEl(rt,r,46);edit(td,()=>row.text=r);await W(250)}
-    rerenderCard(td.id);await W(900);
-    /* 5. kanban */
-    await look(-40,-140,1140,820);await say('Plan the work on a kanban');const kbtn=dockBtn(/Kanban|Канбан/);await to(kbtn,700);await tap();
-    const kb=addItem({type:'kanban',title:'Opening plan',w:720,cols:[{id:uid(),title:'To do',tasks:[]},{id:uid(),title:'In progress',tasks:[]},{id:uid(),title:'Done',tasks:[]}],noFocus:true,noSelect:true},-30,300);await W(500);
-    for(const t of['Hire 2 baristas','Design the menu','Order cups and beans']){const task={id:uid(),text:''};edit(kb,()=>kb.cols[0].tasks.push(task));rerenderCard(kb.id);await W(250);
-      const rt=card(kb).querySelector(`.kt[data-tid="${task.id}"] .rt`);await to(rt,450);await typeEl(rt,t,46);edit(kb,()=>task.text=t);await W(250)}
-    rerenderCard(kb.id);await W(700);
-    await say('Started on the menu — move it to In progress');const mt=kb.cols[0].tasks.find(t=>t.text==='Design the menu');
-    const nx=card(kb).querySelector(`.kt[data-tid="${mt.id}"] button[title="Next"],.kt[data-tid="${mt.id}"] button[title="Дальше"]`);await to(nx);await tap();nx?.click();await W(1600);
-    /* 6. deadline + progress */
-    await say('Add the opening date and a live progress meter');const dl=addItem({type:'deadline',title:'Grand opening',date:iso(30),w:300,noFocus:true,noSelect:true},760,300);await to(card(dl));await W(900);
-    const pr=addItem({type:'progress',title:'Ready to open',mode:'all',w:300,noFocus:true,noSelect:true},760,560);await to(card(pr));await W(1100);
-    addConn(td.id,pr.id,'arrow');await W(900);
-    /* 7. priorities */
-    await look(-40,-140,1140,1000);await say('Mark what matters: select a card, press 1 or 2');
-    await to(card(st[2]));await tap();setSel([st[2].id]);await W(400);setPrio([st[2]],'must');setSel([]);await W(1700);
-    await to(card(st[1]));await tap();setSel([st[1].id]);await W(400);setPrio([st[1]],'should');setSel([]);await W(1700);
-    /* 8. linked tasks */
-    await say('Tick a task once — the same task on the kanban moves to Done');const row=td.rows.find(r=>r.text==='Hire 2 baristas');
-    const chk=card(td).querySelector(`li[data-rid="${row.id}"] input[type=checkbox]`);await to(chk);await tap();chk.click();await W(900);
-    await to(card(kb).querySelectorAll('.kc')[2],900);await W(1600);await to(card(pr));await W(1500);
-    /* 9. terminal */
-    await say('Every card has a number — the terminal speaks it');openCli();await W(400);const inp=T('#cli input');
-    for(const ch of'cards'){inp.value+=ch;sfx('type');await W(120)}await W(300);sfx('enter');cliRun(inp.value);inp.value='';await W(3400);T('#cli').hidden=true;
-    /* 10. the whole board */
-    await say('The whole plan on one board');await look(-40,-160,1140,1040,1600);place_(innerWidth*.82,innerHeight*.86,900);await W(3200);
-    await say('Try it yourself — naito33.github.io/partitura',3200);await say('');await W(600)}catch(e){console.warn('tour',e);document.title='TOUR-ERROR '+e.message}
-  if(rec){rec.stop();await W(800);const blob=new Blob(chunks,{type:'video/webm'});try{await fetch('http://localhost:8766/upload',{method:'POST',body:blob});document.title='REC-DONE '+blob.size}catch(e){document.title='REC-UPLOAD-ERROR '+e.message}return}
+    const b=board();view.s=1;view.x=vr().width/2-380;view.y=250;applyView();
+    await say('Grain — a coffee shop, planned from an empty board',1700);
+    /* 1. title from the dock */
+    await say('Add a title');await to(dockBtn(/^Text|Текст|Heading|Заголовок/)||dockBtn(/Sticky|Стикер/),480);await tap();
+    const hd=addItem({type:'heading',text:'',w:560,noFocus:true,noSelect:true},0,-130);await W(200);
+    await to(card(hd).querySelector('.txt')||card(hd),380);await typeEl(card(hd).querySelector('.txt'),'Grain — coffee shop',40);edit(hd,{text:'Grain — coffee shop'});await W(300);
+    /* 2. stickies: dock + right-click menu */
+    await say('Ideas go on stickies — from the dock or the right-click menu');
+    const st=[];st.push(await sticky('Near the campus',0,10,1));st.push(await sticky('Six drinks, no food',240,30,3,'menu'));st.push(await sticky('Budget: 40k',590,250,2));
+    /* 3. recolor through the card bar */
+    await say('Select a card — its toolbar opens');await to(card(st[0]),420);await tap();setSel([st[0].id]);await W(450);
+    const cb=ctxBtn(/^(Цвет|Colou?r)$/);if(cb){await to(cb,420);await tap();cb.click();await W(380);const sw=[...document.querySelectorAll('.pop.swatches button')][4];if(sw){await to(sw,360);await tap();sw.click()}}
+    await W(300);setSel([]);closePops();
+    /* 4. section */
+    await say('Group them in a section, drag the stray one in');const fr=addItem({type:'frame',title:'',w:760,h:250,noFocus:true,noSelect:true},-30,-50);await W(260);
+    const ti=card(fr).querySelector('.ttl');await to(ti,420);await tap();await typeEl(ti,'Ideas',60);edit(fr,{title:'Ideas'});ti.dispatchEvent(new Event('input'));await W(200);
+    await move(st[2],500,20,850);await W(400);
+    /* 5. checklist */
+    await look(-40,-150,1180,460,900);await say('A checklist for what must happen first');await to(dockBtn(/Checklist|Чек-лист/),480);await tap();
+    const td=addItem({type:'todo',title:'',rows:[],w:300,noFocus:true,noSelect:true},790,-50);await W(260);
+    const tt=card(td).querySelector('input.ttl');await to(tt,380);await typeEl(tt,'Before opening');edit(td,{title:'Before opening'});
+    for(const r of['Sign the lease','Buy an espresso machine','Hire 2 baristas']){const row={id:uid(),text:'',done:false};edit(td,()=>td.rows.push(row));rerenderCard(td.id);await W(140);
+      const rt=card(td).querySelector(`li[data-rid="${row.id}"] .rt`);await to(rt,300);await typeEl(rt,r,30);edit(td,()=>row.text=r);await W(120)}
+    rerenderCard(td.id);await W(300);
+    /* 6. kanban */
+    await look(-40,-150,1180,860,900);await say('Plan the work on a kanban');await to(dockBtn(/Kanban|Канбан/),480);await tap();
+    const kb=addItem({type:'kanban',title:'Opening plan',w:740,cols:[{id:uid(),title:'To do',tasks:[]},{id:uid(),title:'In progress',tasks:[]},{id:uid(),title:'Done',tasks:[]}],noFocus:true,noSelect:true},-30,310);await W(300);
+    for(const t of['Hire 2 baristas','Design the menu','Order cups and beans']){const task={id:uid(),text:''};edit(kb,()=>kb.cols[0].tasks.push(task));rerenderCard(kb.id);await W(140);
+      const rt=card(kb).querySelector(`.kt[data-tid="${task.id}"] .rt`);await to(rt,300);await typeEl(rt,t,30);edit(kb,()=>task.text=t);await W(120)}
+    rerenderCard(kb.id);await W(250);
+    const mt=kb.cols[0].tasks.find(t=>t.text==='Design the menu');
+    const nx=card(kb).querySelector(`.kt[data-tid="${mt.id}"] button[title="Next"],.kt[data-tid="${mt.id}"] button[title="Дальше"]`);await to(nx,420);await tap();nx?.click();sfx('copy');await W(700);
+    /* 7. deadline + progress + links */
+    await say('Opening date and a progress meter that counts itself');const dl=addItem({type:'deadline',title:'Grand opening',date:iso(30),w:300,noFocus:true,noSelect:true},790,310);sfx('add');await to(card(dl),420);await W(420);
+    const pr=addItem({type:'progress',title:'Ready to open',mode:'all',w:300,noFocus:true,noSelect:true},790,570);sfx('add');await to(card(pr),420);await W(500);
+    await say('Connect cards with the arrow tool');setTool('arrow');await to(dockBtn(/Arrow|Стрелка/)||card(td),420);await tap();
+    await to(card(td),420);await tap();await to(card(pr),600);await tap();addConn(td.id,pr.id,'arrow');sfx('ok');await W(380);
+    await to(card(kb),420);await tap();await to(card(dl),600);await tap();addConn(kb.id,dl.id,'arrow');sfx('ok');await W(380);setTool('select');
+    /* 8. a reference image */
+    await look(-40,-150,1600,1000,900,.8);await say('Paste a reference picture — Ctrl+V');const im=addItem({type:'image',src:'demo/dot-flower.png',ar:1,w:300,bare:true,noFocus:true,noSelect:true},1150,-60);sfx('add');await to(card(im),500);await W(600);
+    /* 9. priorities with the real menu */
+    await say('Rate what matters — a tag hangs from the card');await to(card(st[2]),450);await tap();setSel([st[2].id]);await W(380);
+    let pb=ctxBtn(/Важность|Priority|Importance/i);if(pb){await to(pb,420);await tap();pb.click();await W(450);const mi=menuItem(/Must have|Необходимо/);if(mi){await to(mi,380);await tap();mi.click()}else setPrio([st[2]],'must')}else setPrio([st[2]],'must');
+    setSel([]);closePops();await move(st[2],st[2].x+20,st[2].y+6,350);await W(900);
+    await to(card(st[1]),450);await tap();setSel([st[1].id]);await W(250);sfx('key');setPrio([st[1]],'should');setSel([]);await W(900);
+    /* 10. tag names and colours */
+    await say('Rename the tags and pick their colour');tagSettings();sfx('open');await W(500);const w=wins.ptags;if(w){const inp=w.querySelector('.ptrow input');await to(inp,450);await tap();inp.value='';inp.dispatchEvent(new Event('input'));
+      for(const ch of'Priority'){inp.value+=ch;inp.dispatchEvent(new Event('input'));sfx('key');await W(55)}
+      const bl=w.querySelector('.ptrow .ptsw button');await to(bl,420);await tap();bl.click();await W(900);closeWin('ptags');sfx('close')}
+    await to(card(st[2]),450);await W(800);
+    /* 11. linked tasks */
+    await look(-40,-150,1180,1000,800);await say('Tick a task once — it moves to Done on the kanban too');const row=td.rows.find(r=>r.text==='Hire 2 baristas');
+    const chk=card(td).querySelector(`li[data-rid="${row.id}"] input[type=checkbox]`);await to(chk,450);await tap();chk.click();await W(600);
+    await to(card(kb).querySelectorAll('.kc')[2],600);await W(900);await to(card(pr),500);await W(800);
+    /* 12. terminal as a tool */
+    await say('The terminal drives the board: find, create, rate, accept');openCli();sfx('open');await W(350);
+    await cliType('find barista');await W(900);
+    await cliType('new sticky Loyalty card: every 10th coffee free');await W(700);
+    const loy=Object.values(board().items).find(i=>i.type==='sticky'&&/Loyalty/.test(i.text||''));
+    if(loy){await move(loy,1180,330,700);await cliType('prio '+noOf(loy)+' must');await W(800)}
+    await cliType('go '+noOf(td));await W(900);
+    await cliType('done '+noOf(td));await W(1300);
+    T('#cli').hidden=true;sfx('close');setSel([]);closePops();
+    /* 13. the whole board */
+    await say('The whole plan on one board');place_(innerWidth*.82,innerHeight*.86,700);await look(-60,-180,1660,1180,1500,.9);await W(2200);
+    await say('Make your own — naito33.github.io/partitura',2600);await say('');await W(400)}catch(e){console.warn('tour',e);document.title='TOUR-ERROR '+e.message}
+  if(rec){music?.stop();await W(1400);rec.stop();await W(800);const blob=new Blob(chunks,{type:'video/webm'});try{await fetch('http://localhost:8766/upload',{method:'POST',body:blob});document.title='REC-DONE '+blob.size}catch(e){document.title='REC-UPLOAD-ERROR '+e.message}return}
   location.reload()}
+/* original background loop: soft lo-fi groove, generated on the fly (no samples) */
+function startMusic(a){const out=a.createGain();out.gain.value=0;out.connect(a.destination);out.gain.linearRampToValueAtTime(.32,a.currentTime+2.5);
+  const lp=a.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2600;lp.connect(out);
+  const bpm=88,b16=60/bpm/4;const chords=[[53,57,60,64],[52,55,59,62],[50,53,57,60],[48,52,55,59]];const bass=[41,40,38,36];
+  const hz=m=>440*Math.pow(2,(m-69)/12);
+  const noise=(()=>{const n=a.sampleRate*.5,buf=a.createBuffer(1,n,a.sampleRate),c=buf.getChannelData(0);for(let i=0;i<n;i++)c[i]=Math.random()*2-1;return buf})();
+  const env=(g,t,v,atk,dec)=>{g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+atk);g.gain.exponentialRampToValueAtTime(.0001,t+dec)};
+  const kick=t=>{const o=a.createOscillator(),g=a.createGain();o.frequency.setValueAtTime(120,t);o.frequency.exponentialRampToValueAtTime(42,t+.18);env(g,t,.9,.004,.32);o.connect(g);g.connect(lp);o.start(t);o.stop(t+.35)};
+  const hat=(t,v)=>{const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=noise;f.type='highpass';f.frequency.value=7000;env(g,t,v,.002,.05);s.connect(f);f.connect(g);g.connect(lp);s.start(t);s.stop(t+.07)};
+  const snare=t=>{const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=noise;f.type='bandpass';f.frequency.value=1800;f.Q.value=.8;env(g,t,.22,.003,.2);s.connect(f);f.connect(g);g.connect(lp);s.start(t);s.stop(t+.22)};
+  const pad=(t,ns,d)=>{for(const n of ns)for(const det of[-6,6]){const o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.value=hz(n);o.detune.value=det;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.028,t+.35);g.gain.setValueAtTime(.028,t+d-.4);g.gain.linearRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(lp);o.start(t);o.stop(t+d+.05)}};
+  const bas=(t,n,d)=>{const o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=hz(n);env(g,t,.34,.01,d);o.connect(g);g.connect(lp);o.start(t);o.stop(t+d+.05)};
+  const pluck=(t,n)=>{const o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=hz(n);env(g,t,.06,.005,.5);o.connect(g);g.connect(lp);o.start(t);o.stop(t+.55)};
+  let step=0,next=a.currentTime+.1,on=true;const bar=16;
+  const tick=()=>{if(!on)return;while(next<a.currentTime+.25){const s=step%(bar*4),bi=Math.floor(s/bar),i=s%bar,t=next;
+      if(i===0)pad(t,chords[bi],bar*b16);
+      if(i===0||i===10)bas(t,bass[bi],b16*5);if(i===6)bas(t,bass[bi]+7,b16*2);
+      if(i===0||i===7||i===10)kick(t);if(i===4||i===12)snare(t);
+      if(i%2===0)hat(t+(i%4===2?b16*.18:0),i%4===0?.07:.045);
+      if(step>=bar*4&&(i===3||i===9||i===14)&&Math.random()<.7){const c=chords[bi];pluck(t,c[(i+bi)%4]+12)}
+      step++;next+=b16}};
+  const iv=setInterval(tick,60);tick();
+  return{stop(){const t=a.currentTime;out.gain.cancelScheduledValues(t);out.gain.setValueAtTime(out.gain.value,t);out.gain.linearRampToValueAtTime(0,t+1.2);setTimeout(()=>{on=false;clearInterval(iv)},1400)}}}
 /* --- sample boards --- */
 window.demoSeed=function(){if(TOUR){const g=createBoard('Grain — coffee shop','empty');localStorage.cur=g.id;localStorage.demoArtDone='1';return g}const iso=d=>new Date(Date.now()+d*864e5).toISOString().slice(0,10),U=()=>uid();
   const T=(text,o={})=>({id:U(),text,...o});
