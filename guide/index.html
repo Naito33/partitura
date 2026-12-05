@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Partitura — гайд / guide</title>
+<meta name="description" content="Как завести свою доску в Partitura: карточки, задачи, зоны и бирки, консоль, синхронизация через свой GitHub, команда и ИИ.">
+<meta name="theme-color" content="#1f1f1e">
+<link rel="icon" href="../icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@900&family=Space+Grotesk:wght@400;500;600&family=Space+Mono:wght@400;700&family=Stardos+Stencil:wght@700&display=swap">
+<style>
+:root{--bg:#1c1c1b;--panel:#232322;--line:#363532;--tx:#d9d6ce;--mut:#8a877f;--bone:#d3d0c8;--orn:#e2561d;--ink:#151514;--fd:"Archivo","Arial Narrow",sans-serif;--fb:"Space Grotesk",system-ui,sans-serif;--fm:"Space Mono",ui-monospace,monospace}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--tx);font:400 16.5px/1.6 var(--fb);-webkit-font-smoothing:antialiased}
+a{color:var(--orn)}
+.wrap{width:min(1100px,100% - 40px);margin:0 auto}
+.m{font:400 11px/1.5 var(--fm);letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}.m b{color:var(--orn)}
+header.top{display:flex;align-items:center;gap:18px;padding:20px 0;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;font:900 18px var(--fd);text-transform:uppercase;color:var(--orn);text-decoration:none}
+.brand i{width:9px;height:9px;background:var(--orn)}
+.sp{flex:1}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border:1px solid var(--line);background:var(--panel);color:var(--tx);text-decoration:none;font:700 11.5px var(--fm);letter-spacing:.12em;text-transform:uppercase;border-radius:2px;cursor:pointer}
+.btn:hover{border-color:var(--orn)}.btn.pri{background:var(--orn);border-color:var(--orn);color:var(--ink)}
+.lang button{background:none;border:1px solid var(--line);color:var(--mut);font:700 11px var(--fm);padding:7px 10px;cursor:pointer}
+.lang button.on{color:var(--ink);background:var(--bone);border-color:var(--bone)}
+.layout{display:grid;grid-template-columns:230px 1fr;gap:50px;padding:40px 0 80px}
+nav.toc{position:sticky;top:20px;align-self:start;display:flex;flex-direction:column;gap:2px}
+nav.toc a{color:var(--mut);text-decoration:none;font:400 12px/1.4 var(--fm);letter-spacing:.06em;padding:6px 0 6px 12px;border-left:2px solid var(--line)}
+nav.toc a:hover{color:var(--tx);border-color:var(--orn)}
+h1{font:900 clamp(44px,7vw,84px)/.88 var(--fd);letter-spacing:-.04em;text-transform:uppercase;margin:6px 0 18px;color:var(--bone)}
+h1 span{color:var(--orn)}
+h2{font:900 30px/1 var(--fd);letter-spacing:-.02em;text-transform:uppercase;color:var(--bone);margin:0 0 14px;display:flex;gap:14px;align-items:baseline}
+h2 small{font:700 18px "Stardos Stencil",var(--fd);color:var(--orn)}
+section{padding:34px 0;border-top:1px solid var(--line)}
+.lead{font-size:19px;max-width:640px}
+ol,ul{padding-left:22px}li{margin:5px 0}
+code,kbd{font:400 13px var(--fm);background:#2a2927;border:1px solid var(--line);padding:1px 6px;border-radius:2px;color:var(--bone)}
+kbd{border-bottom-width:2px}
+table{border-collapse:collapse;width:100%;font-size:15px}td{border-top:1px solid var(--line);padding:8px 10px 8px 0;vertical-align:top}td:first-child{white-space:nowrap;width:1%}
+.box{border:1px solid var(--line);border-left:3px solid var(--orn);background:var(--panel);padding:14px 18px;margin:16px 0}
+.box.warn{border-left-color:#d9a441}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
+.cards div{background:var(--panel);border:1px solid var(--line);padding:10px 12px;font-size:14px}.cards b{display:block;color:var(--bone)}
+.cta{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0 0}
+[data-l]{display:none}html[lang=ru] [data-l=ru],html[lang=en] [data-l=en]{display:revert}
+@media(max-width:820px){.layout{grid-template-columns:1fr}nav.toc{display:none}.cards{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top"><a class="brand" href="../"><i></i>Partitura</a><span class="m" data-l="ru">гайд</span><span class="m" data-l="en">guide</span><span class="sp"></span>
+  <span class="lang"><button data-set="ru">RU</button><button data-set="en">EN</button></span>
+  <a class="btn pri" href="../" id="openApp"><span data-l="ru">Открыть приложение</span><span data-l="en">Open the app</span></a></header>
+<div class="layout">
+<nav class="toc">
+  <a href="#start"><span data-l="ru">01 Начало</span><span data-l="en">01 Start</span></a>
+  <a href="#cards"><span data-l="ru">02 Карточки</span><span data-l="en">02 Cards</span></a>
+  <a href="#tasks"><span data-l="ru">03 Задачи</span><span data-l="en">03 Tasks</span></a>
+  <a href="#triage"><span data-l="ru">04 Зоны и бирки</span><span data-l="en">04 Zones &amp; tags</span></a>
+  <a href="#terminal"><span data-l="ru">05 Консоль</span><span data-l="en">05 Terminal</span></a>
+  <a href="#sync"><span data-l="ru">06 Синхронизация</span><span data-l="en">06 Sync</span></a>
+  <a href="#team"><span data-l="ru">07 Команда</span><span data-l="en">07 Team</span></a>
+  <a href="#ai"><span data-l="ru">08 ИИ</span><span data-l="en">08 AI</span></a>
+  <a href="#backup"><span data-l="ru">09 Копии и данные</span><span data-l="en">09 Backups &amp; data</span></a>
+  <a href="#keys"><span data-l="ru">10 Клавиши</span><span data-l="en">10 Shortcuts</span></a>
+</nav>
+<main>
+<div class="m"><b>■</b> <span data-l="ru">для всех, бесплатно, без регистрации</span><span data-l="en">free, for anyone, no sign-up</span></div>
+<h1 data-l="ru">Своя доска <span>за минуту</span></h1><h1 data-l="en">Your own board <span>in a minute</span></h1>
+<p class="lead" data-l="ru">Partitura — бесконечный холст для идей и задач. Откройте приложение, и у вас сразу своя доска: она живёт в вашем браузере, никто другой её не видит. Всё остальное (синхронизация, команда, ИИ) включается по желанию.</p>
+<p class="lead" data-l="en">Partitura is an infinite canvas for ideas and tasks. Open the app and you already have your own board: it lives in your browser and nobody else can see it. Everything else (sync, team, AI) is optional.</p>
+
+<section id="start"><h2><small>01</small><span data-l="ru">Начало</span><span data-l="en">Start</span></h2>
+<div data-l="ru"><ol>
+  <li>Откройте <a href="../">приложение</a>. При первом входе появится окно приветствия: впишите имя, название доски и выберите шаблон (пустая доска, управление проектом, мудборд и другие).</li>
+  <li>Готово — доска создана. Данные сохраняются автоматически в этом браузере, интернет для работы не нужен.</li>
+  <li>Хотите как приложение? В Chrome/Edge — значок установки в адресной строке, на телефоне — «На экран “Домой”».</li>
+  <li>Новые доски — кнопка <b>☰</b> слева сверху → <b>+ Новый</b>. Доску можно перетащить на другую — она станет поддоской.</li>
+</ol>
+<div class="box">Язык интерфейса меняется в <b>Настройках</b> (или кнопкой English в окне приветствия).</div></div>
+<div data-l="en"><ol>
+  <li>Open the <a href="../?en">app</a>. On the first visit a welcome window asks for your name, a board name and a template (empty, project management, moodboard and more).</li>
+  <li>That's it — your board exists. Everything is saved automatically in this browser and works offline.</li>
+  <li>Want it as an app? In Chrome/Edge use the install icon in the address bar; on a phone, “Add to Home Screen”.</li>
+  <li>More boards: <b>☰</b> at the top left → <b>+ New</b>. Drag one board onto another to make it a sub-board.</li>
+</ol>
+<div class="box">Switch the interface language in <b>Settings</b> (or with the Русский/English button in the welcome window).</div></div>
+<div class="cta"><a class="btn pri" href="../" data-l="ru">Создать свою доску →</a><a class="btn pri" href="../?en" data-l="en">Create your board →</a><a class="btn" href="../?demo"><span data-l="ru">Сначала посмотреть демо</span><span data-l="en">See the demo first</span></a></div>
+</section>
+
+<section id="cards"><h2><small>02</small><span data-l="ru">Карточки</span><span data-l="en">Cards</span></h2>
+<p data-l="ru">Карточки добавляются из панели внизу экрана, двойным кликом по фону или вставкой (<kbd>Ctrl</kbd>+<kbd>V</kbd>) картинки, ссылки или видео. Клик выделяет, второй клик — редактирует. Правый клик по карточке открывает меню: цвет, важность, связи, история, «спросить ИИ».</p>
+<p data-l="en">Add cards from the dock at the bottom, by double-clicking the background, or by pasting (<kbd>Ctrl</kbd>+<kbd>V</kbd>) an image, link or video. Click to select, click again to edit. Right-click a card for its menu: colour, priority, links, history, “ask AI”.</p>
+<div class="cards">
+  <div><b data-l="ru">Заметка, стикер</b><b data-l="en">Note, sticky</b><span data-l="ru">текст, списки, форматирование</span><span data-l="en">text, lists, formatting</span></div>
+  <div><b data-l="ru">Чек-лист, канбан</b><b data-l="en">Checklist, kanban</b><span data-l="ru">задачи с исполнителем и сроком</span><span data-l="en">tasks with owner and due date</span></div>
+  <div><b data-l="ru">Дедлайн, прогресс</b><b data-l="en">Deadline, progress</b><span data-l="ru">считают сами по задачам доски</span><span data-l="en">computed from the board's tasks</span></div>
+  <div><b data-l="ru">Раздел</b><b data-l="en">Section</b><span data-l="ru">рамка, которая двигает всё внутри</span><span data-l="en">a frame that moves everything inside</span></div>
+  <div><b data-l="ru">Майнд-карта, схема</b><b data-l="en">Mind map, flowchart</b><span data-l="ru">ветки и связи стрелками</span><span data-l="en">branches and arrow links</span></div>
+  <div><b data-l="ru">Диаграммы, таймлайн</b><b data-l="en">Charts, timeline</b><span data-l="ru">из данных или задач</span><span data-l="en">from data or tasks</span></div>
+  <div><b data-l="ru">Картинка, видео</b><b data-l="en">Image, video</b><span data-l="ru">перетащите файл на холст</span><span data-l="en">drop a file on the canvas</span></div>
+  <div><b data-l="ru">Ссылка, встраивание</b><b data-l="en">Link, embed</b><span data-l="ru">YouTube, Figma, карты…</span><span data-l="en">YouTube, Figma, maps…</span></div>
+  <div><b data-l="ru">Пины и верёвки</b><b data-l="en">Pins and ropes</b><span data-l="ru">как на доске расследования</span><span data-l="en">like an investigation board</span></div>
+</div>
+<p data-l="ru"><b>Связи:</b> клавиша <kbd>A</kbd> — стрелка от карточки к карточке. <b>Пины:</b> <kbd>I</kbd>, <b>верёвки:</b> <kbd>R</kbd>. Стрелку от чек-листа к прогрессу можно провести, чтобы прогресс считал только его.</p>
+<p data-l="en"><b>Links:</b> <kbd>A</kbd> draws an arrow between cards. <b>Pins:</b> <kbd>I</kbd>, <b>ropes:</b> <kbd>R</kbd>. Draw an arrow from a checklist to a progress card to make it count only that list.</p>
+</section>
+
+<section id="tasks"><h2><small>03</small><span data-l="ru">Задачи</span><span data-l="en">Tasks</span></h2>
+<ul data-l="ru">
+  <li>Задачи живут в чек-листах и канбанах. Строку канбана можно тащить за <b>⋮⋮</b> между колонками; вернёте назад — она встанет на прежнее место.</li>
+  <li><b>Связанные задачи:</b> задачи с одинаковым названием на разных досках выполняются вместе. Отметили «Нанять бариста» в чек-листе — та же задача в канбане уехала в «Готово». Значок цепочки — отвязать.</li>
+  <li>Окно <b>Задачи</b> собирает все задачи со всех досок: фильтры «Мои», по сроку, по людям.</li>
+</ul>
+<ul data-l="en">
+  <li>Tasks live in checklists and kanbans. Drag a kanban row by its <b>⋮⋮</b> grip; move it back and it returns to its old place.</li>
+  <li><b>Linked tasks:</b> tasks with the same name on different boards complete together. Tick “Hire 2 baristas” in a checklist and the same task on the kanban moves to Done. The chain icon unlinks it.</li>
+  <li>The <b>Tasks</b> window collects tasks from every board, with filters: mine, by due date, by person.</li>
+</ul>
+</section>
+
+<section id="triage"><h2><small>04</small><span data-l="ru">Зоны и бирки</span><span data-l="en">Zones &amp; tags</span></h2>
+<ol data-l="ru">
+  <li>Выделите карточку и нажмите <kbd>1</kbd>, <kbd>2</kbd> или <kbd>3</kbd> — под ней повиснет бирка важности (<kbd>0</kbd> — снять). Бирка качается, когда двигаете карточку.</li>
+  <li>Меню важности (значок ✓ на панели карточки) → <b>Разложить по зонам</b> — появятся зоны, и карточки разложатся по ним. Перетащите карточку в зону — она получит её оценку.</li>
+  <li><b>Надпись на бирке = название зоны.</b> Переименуйте зону «Необходимо» в «Must have» или «Срочно» — все бирки этой оценки на доске сразу поменяют надпись.</li>
+  <li>Цвета: меню важности → <b>Бирки: названия и цвета…</b> — для каждой оценки своё название и цвет из палитры (чёрный картон, оранжевый, сталь…). Цвет зоны меняется вместе с биркой.</li>
+</ol>
+<ol data-l="en">
+  <li>Select a card and press <kbd>1</kbd>, <kbd>2</kbd> or <kbd>3</kbd> — a priority tag hangs below it (<kbd>0</kbd> removes it). The tag swings when you move the card.</li>
+  <li>The priority menu (✓ on the card bar) → <b>Arrange into zones</b> creates zones and sorts the cards. Drop a card into a zone to give it that priority.</li>
+  <li><b>The tag text is the zone name.</b> Rename the “Must have” zone to “Urgent” and every tag of that priority on the board changes.</li>
+  <li>Colours: priority menu → <b>Tags: names and colours…</b> — a name and a palette colour (black card, orange, steel…) for each priority. The zone colour follows the tag.</li>
+</ol>
+</section>
+
+<section id="terminal"><h2><small>05</small><span data-l="ru">Консоль</span><span data-l="en">Terminal</span></h2>
+<p data-l="ru">У каждой карточки есть номер (P-012). Консоль открывается клавишей <kbd>`</kbd> (или <kbd>Ё</kbd>) и понимает команды:</p>
+<p data-l="en">Every card has a number (P-012). Open the terminal with <kbd>`</kbd> and type commands:</p>
+<table>
+  <tr><td><code>cards</code></td><td data-l="ru">список карточек с номерами</td><td data-l="en">list cards with their numbers</td></tr>
+  <tr><td><code>go 12</code></td><td data-l="ru">перелететь к карточке №12</td><td data-l="en">fly to card 12</td></tr>
+  <tr><td><code>prio 12 1</code></td><td data-l="ru">поставить важность</td><td data-l="en">set priority</td></tr>
+  <tr><td><code>done 12</code></td><td data-l="ru">принять карточку (штамп ACCEPTED)</td><td data-l="en">accept the card (ACCEPTED stamp)</td></tr>
+  <tr><td><code>find кофе</code></td><td data-l="ru">найти карточки по тексту</td><td data-l="en">find cards by text</td></tr>
+  <tr><td><code>stats</code></td><td data-l="ru">сводка по доске</td><td data-l="en">board summary</td></tr>
+  <tr><td><code>help</code></td><td data-l="ru">все команды</td><td data-l="en">all commands</td></tr>
+</table>
+</section>
+
+<section id="sync"><h2><small>06</small><span data-l="ru">Синхронизация через свой GitHub</span><span data-l="en">Sync through your own GitHub</span></h2>
+<p data-l="ru">Чтобы доски были на всех ваших устройствах, Partitura хранит их в <b>вашем собственном</b> приватном репозитории GitHub. Сервера у приложения нет — данные идут напрямую из браузера в ваш репозиторий.</p>
+<p data-l="en">To have your boards on every device, Partitura stores them in <b>your own</b> private GitHub repository. The app has no server — data goes straight from your browser to your repository.</p>
+<ol data-l="ru">
+  <li>Зарегистрируйтесь на <a href="https://github.com/signup" target="_blank" rel="noopener">github.com</a> (бесплатно).</li>
+  <li>Создайте репозиторий: <a href="https://github.com/new" target="_blank" rel="noopener">github.com/new</a> → имя, например <code>boards-data</code> → <b>Private</b> → Create.</li>
+  <li>Создайте токен: <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Settings → Developer settings → Fine-grained tokens</a> → Repository access: <b>Only select repositories</b> → ваш репозиторий → Permissions → <b>Contents: Read and write</b> → Generate. Скопируйте токен.</li>
+  <li>В Partitura: ☰ → <b>Настройки</b> → «Владелец» — <b>ваш логин</b> GitHub (не имя), «Репозиторий» — <code>boards-data</code>, «Токен» — вставьте. Сохранить.</li>
+  <li>На другом устройстве повторите шаг 4 с тем же репозиторием — доски подтянутся.</li>
+</ol>
+<ol data-l="en">
+  <li>Sign up at <a href="https://github.com/signup" target="_blank" rel="noopener">github.com</a> (free).</li>
+  <li>Create a repository: <a href="https://github.com/new" target="_blank" rel="noopener">github.com/new</a> → name it e.g. <code>boards-data</code> → <b>Private</b> → Create.</li>
+  <li>Create a token: <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Settings → Developer settings → Fine-grained tokens</a> → Repository access: <b>Only select repositories</b> → your repository → Permissions → <b>Contents: Read and write</b> → Generate. Copy the token.</li>
+  <li>In Partitura: ☰ → <b>Settings</b> → “Owner” is <b>your GitHub login</b> (not your name), “Repository” is <code>boards-data</code>, paste the token. Save.</li>
+  <li>On another device repeat step 4 with the same repository — your boards appear.</li>
+</ol>
+<div class="box warn" data-l="ru">Токен хранится только в вашем браузере. Никому его не пересылайте; если потеряли устройство — удалите токен на GitHub и создайте новый.</div>
+<div class="box warn" data-l="en">The token is stored only in your browser. Never share it; if you lose a device, delete the token on GitHub and make a new one.</div>
+</section>
+
+<section id="team"><h2><small>07</small><span data-l="ru">Команда</span><span data-l="en">Team</span></h2>
+<ol data-l="ru">
+  <li>Владелец репозитория: GitHub → репозиторий → Settings → <b>Collaborators</b> → Add people. Или в Partitura: Настройки → <b>Пригласить друга</b> — там готовый текст приглашения.</li>
+  <li>Участник принимает приглашение и вводит в Настройках тот же репозиторий и <b>свой</b> токен.</li>
+  <li>Включите «Живая совместная работа» — правки, курсоры и «печатает…» видны сразу. Одновременные правки одной карточки сливаются по полям.</li>
+  <li>Права на отдельные доски — меню доски → <b>Доступ</b>.</li>
+</ol>
+<ol data-l="en">
+  <li>Repository owner: GitHub → repository → Settings → <b>Collaborators</b> → Add people. Or in Partitura: Settings → <b>Invite a friend</b>, which gives you a ready invitation text.</li>
+  <li>The teammate accepts and enters the same repository and <b>their own</b> token in Settings.</li>
+  <li>Turn on “Live collaboration” — edits, cursors and “typing…” appear instantly. Simultaneous edits of one card are merged field by field.</li>
+  <li>Per-board rights: board menu → <b>Access</b>.</li>
+</ol>
+</section>
+
+<section id="ai"><h2><small>08</small><span data-l="ru">ИИ-помощник</span><span data-l="en">AI assistant</span></h2>
+<p data-l="ru">Настройки → ИИ-помощник: выберите сервис (Claude, OpenAI, Gemini, Groq, OpenRouter или локальную модель через Ollama/LM Studio) и вставьте <b>свой</b> ключ API. Ключ хранится только в браузере. Потом — кнопка ✦ внизу или «Спросить ИИ» в меню карточки.</p>
+<p data-l="en">Settings → AI assistant: pick a service (Claude, OpenAI, Gemini, Groq, OpenRouter or a local model via Ollama/LM Studio) and paste <b>your own</b> API key. The key stays in your browser. Then use ✦ in the dock or “Ask AI” in a card's menu.</p>
+</section>
+
+<section id="backup"><h2><small>09</small><span data-l="ru">Копии и данные</span><span data-l="en">Backups &amp; data</span></h2>
+<ul data-l="ru">
+  <li>☰ → <b>Экспорт</b> — файл .json со всеми досками. <b>Импорт</b> принимает его же и файлы tldraw (.tldr).</li>
+  <li>С синхронизацией у каждой доски есть <b>история версий</b> (меню доски) — можно вернуть карточки или пины.</li>
+  <li>Без синхронизации доски живут только в этом браузере: очистка данных сайта удалит их. Делайте экспорт.</li>
+</ul>
+<ul data-l="en">
+  <li>☰ → <b>Export</b> saves a .json file with all boards. <b>Import</b> takes it back, as well as tldraw files (.tldr).</li>
+  <li>With sync on, every board has a <b>version history</b> (board menu) to restore cards or pins.</li>
+  <li>Without sync, boards live only in this browser: clearing site data deletes them. Export now and then.</li>
+</ul>
+</section>
+
+<section id="keys"><h2><small>10</small><span data-l="ru">Клавиши</span><span data-l="en">Shortcuts</span></h2>
+<table>
+  <tr><td><kbd>V</kbd></td><td data-l="ru">выделение</td><td data-l="en">select</td></tr>
+  <tr><td><kbd>P</kbd> · <kbd>A</kbd></td><td data-l="ru">карандаш · стрелка</td><td data-l="en">pen · arrow</td></tr>
+  <tr><td><kbd>I</kbd> · <kbd>R</kbd></td><td data-l="ru">пин · верёвка</td><td data-l="en">pin · rope</td></tr>
+  <tr><td><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>0</kbd></td><td data-l="ru">важность выделенного</td><td data-l="en">priority of the selection</td></tr>
+  <tr><td><kbd>Shift</kbd>+<kbd>1</kbd></td><td data-l="ru">показать всё</td><td data-l="en">fit everything</td></tr>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Y</kbd></td><td data-l="ru">отменить / вернуть</td><td data-l="en">undo / redo</td></tr>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>K</kbd></td><td data-l="ru">поиск по всем доскам</td><td data-l="en">search all boards</td></tr>
+  <tr><td><kbd>`</kbd></td><td data-l="ru">консоль</td><td data-l="en">terminal</td></tr>
+  <tr><td><kbd>Space</kbd></td><td data-l="ru">двигать холст</td><td data-l="en">pan the canvas</td></tr>
+</table>
+<div class="cta"><a class="btn pri" href="../" data-l="ru">Открыть Partitura →</a><a class="btn pri" href="../?en" data-l="en">Open Partitura →</a></div>
+</section>
+</main></div></div>
+<script>
+(()=>{const set=l=>{document.documentElement.lang=l;try{localStorage.guideLang=l}catch{}document.querySelectorAll('.lang button').forEach(b=>b.classList.toggle('on',b.dataset.set===l));
+  document.getElementById('openApp').href=l==='en'?'../?en':'../?ru';document.title=l==='en'?'Partitura — guide':'Partitura — гайд'};
+  let l=new URLSearchParams(location.search).get('lang');try{l=l||localStorage.guideLang||(localStorage.lang==='en'?'en':'')}catch{}
+  set(l||((navigator.language||'').startsWith('ru')?'ru':'en'));
+  document.querySelectorAll('.lang button').forEach(b=>b.onclick=()=>set(b.dataset.set))})();
+</script>
+</body>
+</html>

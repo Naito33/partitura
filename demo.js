@@ -5,10 +5,14 @@ const q=new URLSearchParams(location.search);
 const TOUR=q.has('tour');
 if(q.has('demo')&&!TOUR)sessionStorage.partituraDemo='1';
 if(q.has('nodemo'))delete sessionStorage.partituraDemo;
-if(sessionStorage.partituraDemo!=='1'&&!TOUR)return;
-window.DEMO=true;window.TOUR=TOUR;
+const IS_DEMO=TOUR||sessionStorage.partituraDemo==='1';
+try{if(q.has('en'))window.localStorage.lang='en';if(q.has('ru'))window.localStorage.lang='ru'}catch{}
+let LANG_EN=false;try{LANG_EN=window.localStorage.lang==='en'}catch{}
+if(!IS_DEMO&&!LANG_EN)return;
+window.EN=true;if(IS_DEMO){window.DEMO=true;window.TOUR=TOUR}
 /* --- separate storage: demo data never mixes with real boards --- */
 const real=window.localStorage,P=TOUR?'tour:':'demo:';const DB=TOUR?'boards-app-tour':'boards-app-demo';
+if(IS_DEMO){
 if(TOUR){const ks=[];for(let i=0;i<real.length;i++){const k=real.key(i);if(k&&k.startsWith(P))ks.push(k)}ks.forEach(k=>real.removeItem(k));indexedDB.deleteDatabase(DB)}
 const keys=()=>{const o=[];for(let i=0;i<real.length;i++){const k=real.key(i);if(k&&k.startsWith(P))o.push(k.slice(P.length))}return o};
 const store=new Proxy({},{get:(_,k)=>{if(k==='getItem')return n=>real.getItem(P+n);if(k==='setItem')return(n,v)=>real.setItem(P+n,String(v));if(k==='removeItem')return n=>real.removeItem(P+n);
@@ -18,11 +22,18 @@ try{Object.defineProperty(window,'localStorage',{value:store,configurable:true})
 const _open=indexedDB.open.bind(indexedDB);indexedDB.open=(n,v)=>_open(n==='boards-app'?DB:n,v);
 /* --- defaults for visitors --- */
 const ls=window.localStorage;if(!ls.demoV){ls.demoV='1';ls.myName='Guest';ls.sfx='1';ls.sfxVol='0.45';ls.bootOff='1';ls.kinds='1';ls.live='0';ls.cnPal='orange';ls.glassV='concrete26';ls.glass='concrete';ls.jp='0'}
-document.documentElement.lang='en';document.title='Partitura — live demo';
+document.title='Partitura — live demo';document.documentElement.classList.add('demo')}
+document.documentElement.lang='en';
 /* --- English dates --- */
 for(const m of['toLocaleDateString','toLocaleString','toLocaleTimeString']){const f=Date.prototype[m];Date.prototype[m]=function(l,...a){return f.call(this,l==='ru'?'en-US':l,...a)}}
 /* --- interface dictionary --- */
 const D={
+'Добро пожаловать':'Welcome','Это ваша личная доска: всё хранится в этом браузере, регистрация не нужна. Синхронизацию между устройствами и работу в команде можно включить позже в настройках.':'This is your own board: everything is stored in this browser, no sign-up needed. Sync between devices and teamwork can be turned on later in Settings.',
+'Как вас зовут':'Your name','Название первой доски':'Name of your first board','С чего начать':'Start from','Гайд ↗':'Guide ↗','Гайд':'Guide','Посмотреть демо':'See the demo','Пропустить':'Skip','Создать доску':'Create board',
+'Мой проект':'My project','Доска создана — она хранится в этом браузере':'Board created — it is stored in this browser','Бирки важности':'Priority tags','Бирки: названия и цвета…':'Tags: names and colours…','Надпись берётся из названия зоны':'The text comes from the zone name',
+'Надпись на бирке — это название зоны на доске. Переименуйте зону или впишите название здесь; цвет бирки и зоны выбирается ниже.':'A tag shows the name of its zone on the board. Rename the zone or type a name here; pick the colour of the tag and the zone below.',
+' · зона на доске':' · zone on this board',' · зоны нет — для всех досок':' · no zone — used on all boards','Создать зоны на доске':'Create zones on the board','Язык интерфейса · Language':'Interface language · Language',
+'Пошаговая инструкция ↗':'Step-by-step guide ↗','Создайте свой приватный репозиторий на GitHub (например ':'Create your own private GitHub repository (e.g. ','ваш-логин':'your-login','Например, Аня':'e.g. Anna',
 'Карточка':'Card','удалена':'deleted','+ задача':'+ task','+ пункт':'+ item','ASCII-арт…':'ASCII art…','ASCII-арт':'ASCII art','· сейчас на доске':'· on the board now','Авто: «':'Auto: «','Авто: все задачи доски':'Auto: all tasks on the board',
 'Адрес ссылки:':'Link address:','Янв':'Jan','Фев':'Feb','Мар':'Mar','Апр':'Apr','Арт: точки или ASCII':'Art: dots or ASCII','Без заливки':'No fill','Без имени':'No name','Без названия':'Untitled','Без оценки':'No priority','Без подложки':'No backing','Без цвета':'No color',
 'В работе':'In progress','Важность (клавиши 1, 2, 3, 0)':'Priority (keys 1, 2, 3, 0)','Вернуть (Ctrl+Shift+Z)':'Redo (Ctrl+Shift+Z)','Верёвка':'Rope','Видео':'Video','Вручную (ползунок)':'Manual (slider)','Выберите дату':'Pick a date','Выделение (V)':'Select (V)','Выделить всё':'Select all',
@@ -131,8 +142,9 @@ for(const f of['prompt','confirm','alert']){const o=window[f];window[f]=(m,...a)
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',startTr);else startTr();
 
 /* --- runs after the app is loaded (called from extras.js before startup) --- */
+window.enInit=function(){window.plural=function(n,a,b,c){const p=PL[a];if(p)return Math.abs(n)===1?p[0]:p[1];return a};try{plural=window.plural}catch{}};
 window.demoInit=function(){
-  window.plural=function(n,a,b,c){const p=PL[a];if(p)return Math.abs(n)===1?p[0]:p[1];return a};try{plural=window.plural}catch{}
+  window.enInit();
   /* banner */
   const bar=document.createElement('div');bar.id='demoBar';
   bar.innerHTML='<b>Live demo</b><span>Everything you do stays in this browser</span><a href="project/" target="_blank" rel="noopener">About the project ↗</a><button type="button">Reset demo</button>';

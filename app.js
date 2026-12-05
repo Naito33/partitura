@@ -215,6 +215,7 @@ function onSelChange(){if(wins.comments&&selSet.size===1){wins.comments._card=[.
 
 /* ================= типы ================= */
 const COLORS=['','#f59e0b','#10b981','#3b82f6','#ec4899','#8b5cf6','#ef4444','#14b8a6'];
+function prioL(k){return PRIO[k]?.l||k}
 const PRIO={must:{l:'Необходимо',c:'#10b981',k:'1'},should:{l:'Менее важно',c:'#f59e0b',k:'2'},nope:{l:'Не нужно',c:'#9ca3af',k:'3'}};
 const isSortable=i=>i&&!['frame','pin','draw','heading','gantt'].includes(i.type);
 const INKS=['auto','#000000','#ffffff','#ef4444','#f59e0b','#10b981','#3b82f6','#8b5cf6','#ec4899','#9ca3af'];
@@ -621,9 +622,9 @@ function setPrio(its,p){const fr=its.filter(i=>i.type==='frame'),cs=its.filter(i
   for(const f of fr){delete f.inbox;if(p==='inbox'){f.inbox=true;delete f.prio}else if(p){f.prio=p;f.c={must:2,should:1,nope:0}[p];if(!f.title)f.title=PRIO[p].l}else delete f.prio;stamp(f);elOf(f.id)?.replaceWith(renderItem(f))}
   touch(board());buildSel();paintAll()}
 function prioMenu(a,its){const r=a.getBoundingClientRect();const fr=its.length===1&&its[0].type==='frame';
-  menu(r.left,r.bottom+6,[...Object.entries(PRIO).map(([k,v])=>({icon:'check',label:(fr?'Зона: ':'')+v.l,sub:fr?'Карточки, перенесённые сюда, получат эту оценку':'Клавиша '+v.k,fn:()=>setPrio(its,k)})),
+  menu(r.left,r.bottom+6,[...Object.entries(PRIO).map(([k,v])=>({icon:'check',label:(fr?'Зона: ':'')+prioL(k),sub:fr?'Карточки, перенесённые сюда, получат эту оценку':'Клавиша '+v.k,fn:()=>setPrio(its,k)})),
     ...(fr?[{icon:'check',label:'Зона: Разобрать',sub:'Карточки здесь теряют оценку',fn:()=>setPrio(its,'inbox')}]:[]),{icon:'x',label:fr?'Обычный раздел':'Без оценки',sub:fr?'':'Клавиша 0',fn:()=>setPrio(its,null)},
-    '-',{icon:'kanban',label:'Разложить по зонам',sub:'Создаст зоны и разложит карточки по оценкам',fn:arrangeZones}])}
+    '-',{icon:'color',label:'Бирки: названия и цвета…',sub:'Надпись берётся из названия зоны',fn:()=>tagSettings()},{icon:'kanban',label:'Разложить по зонам',sub:'Создаст зоны и разложит карточки по оценкам',fn:arrangeZones}])}
 function colorPop(anchor,its,inkMode){closePops();const r=anchor.getBoundingClientRect();const list=inkMode?INKS:COLORS;
   const p=h('div',{className:'pop swatches glass'},...list.map((c,i)=>{const val=inkMode?c:i;const cur_=inkMode==='tc'?(its[0].tc||'auto'):inkMode?(its[0].color||'auto'):(its[0].c||0);
     const b=h('button',{className:cur_===val?'on':'',title:c?'':'Без цвета',onclick:()=>{const B=board();snap(its.map(x=>x.id),true);for(const it of its){if(inkMode==='tc'){it.tc=c;if(isAscii(it)){stripColors(it);if(it.asc){delete it.asc.g;if(!it.asc.anim||it.asc.anim==='none')delete it.asc}}}else if(inkMode)it.color=c;else it.c=i;stamp(it);

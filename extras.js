@@ -520,7 +520,7 @@ function showCursor(pid,name,m){let c=RT.curs[pid];if(m.b!==cur){if(c)c.el.style
 function rtCursorsClear(){for(const c of Object.values(RT.curs))c.el.style.opacity=0}
 
 /* ================= настройки, импорт/экспорт, верхняя панель ================= */
-function openSettings(){$('#sCrt').checked=localStorage.crt==='1';$('#sPlate').checked=localStorage.imgPlate==='1';$('#sKinds').checked=localStorage.kinds!=='0';$('#sName').value=me();$('#sOwner').value=cfg.owner||'';$('#sRepo').value=cfg.repo||'';$('#sToken').value=cfg.token||'';$('#sLive').checked=liveOn();
+function openSettings(){$('#sCrt').checked=localStorage.crt==='1';$('#sPlate').checked=localStorage.imgPlate==='1';$('#sKinds').checked=localStorage.kinds!=='0';$('#sName').value=me();if($('#sLang'))$('#sLang').value=localStorage.lang==='en'?'en':'ru';$('#sOwner').value=cfg.owner||'';$('#sRepo').value=cfg.repo||'';$('#sToken').value=cfg.token||'';$('#sLive').checked=liveOn();
   {const st=aiStore();aiSetUI(st.prov||'anthropic',st)}$('#setMsg').textContent='';$('#settings').showModal()}
 $('#sClose').onclick=()=>$('#settings').close();
 let aiDraft=null,aiCur='anthropic';
@@ -535,11 +535,12 @@ $('#sSave').onclick=async()=>{const name=$('#sName').value.trim();if(name!==me()
   localStorage.crt=$('#sCrt')?.checked?'1':'0';setTheme(localStorage.theme);
   localStorage.imgPlate=$('#sPlate').checked?'1':'0';localStorage.kinds=$('#sKinds').checked?'1':'0';document.body.classList.toggle('nokinds',localStorage.kinds==='0');
   aiSaveUI();
+  {const lg=$('#sLang')?.value;if(lg&&!window.DEMO&&lg!==(localStorage.lang==='en'?'en':'ru')){localStorage.lang=lg;location.reload();return}}
   const lv=$('#sLive').checked;localStorage.live=lv?'1':'0';if(!lv)rtStop();
   const c={owner:$('#sOwner').value.trim(),repo:$('#sRepo').value.trim(),token:$('#sToken').value.trim()};const m=$('#setMsg');
   if(!c.owner&&!c.repo&&!c.token){$('#settings').close();toast('Сохранено');return}
   if(!c.owner||!c.repo||!c.token){m.textContent='Для синхронизации заполните владельца, репозиторий и токен';m.style.color='var(--bad)';return}
-  if(c.owner===c.token||/\s/.test(c.owner)){m.textContent='Во «Владельце» должен быть логин GitHub (например Naito33)';m.style.color='var(--bad)';return}
+  if(c.owner===c.token||/\s/.test(c.owner)){m.textContent='Во «Владельце» должен быть логин GitHub (например ivan-petrov), а не имя';m.style.color='var(--bad)';return}
   m.style.color='var(--mut)';m.textContent='Проверяю…';
   try{const r=await fetch(`https://api.github.com/repos/${encodeURIComponent(c.owner)}/${encodeURIComponent(c.repo)}`,{cache:'no-store',headers:{Authorization:'Bearer '+c.token,Accept:'application/vnd.github+json'}});
     if(!r.ok){let hint='';if(r.status===404){const u=await fetch('https://api.github.com/user',{headers:{Authorization:'Bearer '+c.token}}).then(x=>x.ok?x.json():null).catch(()=>null);
@@ -1484,7 +1485,7 @@ Object.assign(CMDS,{cards:'карточки доски с номерами и с
       else if(it.type==='kanban'){const cols=it.cols||[];const L=cols[cols.length-1];if(!L){out('в канбане нет колонок','e');break}edit(it,()=>{for(const col of cols.slice(0,-1)){L.tasks.push(...(col.tasks||[]));col.tasks=[]}});rerenderCard(it.id);out('済 №'+it.no+' — всё перенесено в «'+(L.title||'последнюю колонку')+'»','a')}
       else{out('done работает для чек-листов и канбанов','e');sfx('err')}paintAll();break}
     case'prio':{const it=cnByNo(rest[0]);if(!it){out('prio <№> must|should|nope|0','e');break}const p=rest[1];if(!['must','should','nope','0'].includes(p)){out('важность: must | should | nope | 0','e');break}
-      setPrio([it],p==='0'?null:p);out('№'+it.no+' → '+(p==='0'?'без оценки':PRIO[p].l),'a');break}
+      setPrio([it],p==='0'?null:p);out('№'+it.no+' → '+(p==='0'?'без оценки':prioL(p)),'a');break}
     case'del':{const it=need();if(!it)break;setSel([it.id]);deleteSel();out('✕ №'+it.no+' удалена · Ctrl+Z вернёт','a');break}
     case'legend':out('НОМЕРА','a');out('  № — порядковый номер карточки на этой доске: по времени создания, не меняется и не повторяется.');out('  Он же стоит в штрихкоде P-№. Обращайтесь по нему: go 12, done 12, prio 12 must.');
       out('ИЕРОГЛИФЫ — СОСТОЯНИЕ','a');for(const[k,v]of Object.entries(CN_K))out(`  ${k}  ${v}`);out('  без знака — всё спокойно','m');break;
@@ -1775,7 +1776,7 @@ async function renderHistory(body,b){if(!cfg.token){body.append(h('div',{classNa
 {const _bm=boardMenu;boardMenu=function(x,y,b){const r=_bm.call(this,x,y,b);const m=[...document.querySelectorAll('.pop:not(.closing)')].pop();if(m&&cfg.token&&canEdit(b)){const btn=h('button',{innerHTML:ic('reset',17)+'<span>История доски…<small>Вернуть пины или карточки из прошлой версии</small></span>',onclick:()=>{closePops();openBoard(b.id);openHistory(b)}});const sep=m.querySelector('.psep');sep?sep.before(btn):m.append(btn)}return r}}
 CMDS.history='history — версии доски: вернуть пины или карточки';
 {const _run=cliRun;cliRun=function(line){if(line.trim().toLowerCase()!=='history')return _run(line);cliPrint(cliPs()+' history','m');openHistory();cliPrint('открыл окно истории','a')}}
-if(window.DEMO)window.demoInit();
+if(window.DEMO)window.demoInit();else if(window.EN)window.enInit();
 
 /* v53: диаграммы и таймлайн — в палитре «Бетона»; зона «Разобрать» помечается */
 PAL.splice(0,PAL.length,'#e2561d','#7f93a3','#d9a441','#8c9a86','#b4554b','#c9c6be','#9a8f84','#5f6b73');G_OK='#8c9a86';G_BAD='#b4554b';
@@ -1806,14 +1807,78 @@ function ptStep(now){ptRaf=0;const dt=Math.min(.05,ptLast?(now-ptLast)/1000:.016
 /* ================= v54: меньше звуков и меньше нагрузки ================= */
 /* звук при наведении убран — он и создавал «звук непонятно откуда» */
 SFX.hover=()=>{};
+/* ================= v55: бирка как настоящая — чёрный картон, люверс, вертикальная надпись ================= */
+/* надпись = название зоны этой важности на доске; цвет = цвет зоны. Без зон — общие настройки (localStorage.ptDef) */
+const PT_PAL=['#151514','#2b2a27','#e2561d','#b4554b','#d9a441','#8c9a86','#7f93a3','#5f6b73','#c9c6be','#efece4'];
+const PT_DEF={must:'#e2561d',should:'#7f93a3',nope:'#2b2a27'};
+let ptMap=null;
+function ptGet(){if(ptMap)return ptMap;const d=JSON.parse(localStorage.ptDef||'{}'),m={};
+  for(const k in PRIO)m[k]={l:d[k]?.l||PRIO[k].l,c:d[k]?.c||PT_DEF[k]};
+  const fr=Object.values(board()?.items||{}).filter(i=>i.type==='frame'&&i.prio&&PRIO[i.prio]).sort((a,b)=>(a.y-b.y)||(a.x-b.x));
+  const seen={};for(const f of fr){if(seen[f.prio])continue;seen[f.prio]=1;if((f.title||'').trim())m[f.prio].l=f.title.trim();if(f.zc)m[f.prio].c=f.zc}
+  ptMap=m;queueMicrotask(()=>ptMap=null);return m}
+prioL=k=>ptGet()[k]?.l||PRIO[k]?.l||k;
+const ptLum=hx=>{const n=parseInt(hx.slice(1),16);return(.299*(n>>16)+.587*(n>>8&255)+.114*(n&255))/255};
+function ptPaint(t,p){const g=ptGet()[p];if(!g)return;const s=t.querySelector('.plbl span');if(s.textContent!==g.l)s.textContent=g.l;
+  if(t._c!==g.c){t._c=g.c;t.style.setProperty('--ptc',g.c);const dark=ptLum(g.c)<.35;t.classList.toggle('dk',dark)}}
+/* новая разметка бирки: шнур (две нитки), картонка с люверсом, надпись в рамке */
+const PT_CORD='<svg viewBox="0 0 16 34" width="16" height="34" aria-hidden="true"><path d="M8 0C6.6 10 5.6 20 6.4 33M8 0c1.4 10 2.4 20 1.6 33" fill="none" stroke="#0c0c0b" stroke-width="1.25" stroke-linecap="round"/><path d="M8 0C6.6 10 5.6 20 6.4 33" fill="none" stroke="rgba(255,255,255,.13)" stroke-width=".5"/></svg>';
+ptEnsure=function(el){const p=el.dataset.prio;let t=el.querySelector(':scope>.ptag');
+  if(!p||!PRIO[p]||el.classList.contains('t-frame')||el.classList.contains('bare')||!skOn()){if(t){ptTags.delete(t);t.remove()}return}
+  if(!t){t=h('div',{className:'ptag'});t.innerHTML='<i class="pstr">'+PT_CORD+'</i><b class="plbl"><span></span></b>';el.append(t);const x=skHash((el.dataset.id||'')+'p');
+    Object.assign(t,{_a:.3*((x%2)?1:-1),_w:0,_px:null,_pv:0,_card:el});t.style.left=(16+(x>>>3)%34)+'px'}
+  if(t.dataset.p!==p){t.dataset.p=p;if(Math.abs(t._a)<.05)t._w+=.9*((Math.random()<.5)?1:-1)}
+  ptPaint(t,p);ptTags.add(t);ptKick()};
+function ptRefresh(){ptMap=null;for(const el of document.querySelectorAll('#cards>.card'))ptEnsure(el);ptZones()}
+/* цвет зоны = цвет бирки */
+function ptZones(){const m=ptGet();for(const el of document.querySelectorAll('#cards>.card.t-frame[data-prio]')){const it=board()?.items?.[el.dataset.id];const p=it?.prio;
+  if(p&&m[p])el.style.setProperty('--zc',it.zc||m[p].c);else el.style.removeProperty('--zc')}}
+{const _cd=cnDone;cnDone=function(){_cd();ptZones()}}
+{const _s=stamp;stamp=function(it,...a){if(it?.type==='frame')ptMap=null;return _s.call(this,it,...a)}}
+{const _o=openBoard;openBoard=function(...a){ptMap=null;return _o.apply(this,a)}}
+{const _e=edit;edit=function(it,...a){const r=_e.call(this,it,...a);if(it?.type==='frame'&&it.prio){clearTimeout(ptRefresh._t);ptRefresh._t=setTimeout(ptRefresh,120)}return r}}
+/* окно «Бирки важности»: название и цвет для каждой оценки */
+function tagSettings(){const B=board();openWin('ptags','Бирки важности',body=>{const m=ptGet();
+  body.append(h('div',{className:'muted',style:'line-height:1.45;margin-bottom:10px'},'Надпись на бирке — это название зоны на доске. Переименуйте зону или впишите название здесь; цвет бирки и зоны выбирается ниже.'));
+  for(const k in PRIO){const fr=Object.values(B.items).filter(i=>i.type==='frame'&&i.prio===k);
+    const inp=h('input',{className:'inp',value:m[k].l,placeholder:PRIO[k].l,style:'flex:1;min-width:0'});
+    const save=(l,c)=>{if(fr.length){snap(fr.map(f=>f.id),true);for(const f of fr){if(l!=null)f.title=l;if(c)f.zc=c;stamp(f);elOf(f.id)?.replaceWith(renderItem(f))}touch(B);paintAll()}
+      else{const d=JSON.parse(localStorage.ptDef||'{}');d[k]={...d[k]};if(l!=null)d[k].l=l;if(c)d[k].c=c;localStorage.ptDef=JSON.stringify(d)}ptRefresh()};
+    inp.oninput=()=>save(inp.value,null);
+    const sw=h('div',{className:'ptsw'},...PT_PAL.map(c=>{const b=h('button',{title:c,className:c===m[k].c?'on':'',onclick:()=>{save(null,c);sw.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));prev.style.setProperty('--ptc',c);prev.classList.toggle('dk',ptLum(c)<.35)}});b.style.background=c;return b}));
+    const prev=h('div',{className:'ptag ptprev'+(ptLum(m[k].c)<.35?' dk':'')});prev.innerHTML='<b class="plbl"><span></span></b>';prev.style.setProperty('--ptc',m[k].c);
+    const ps=prev.querySelector('span');ps.textContent=m[k].l;inp.addEventListener('input',()=>ps.textContent=inp.value||PRIO[k].l);
+    body.append(h('div',{className:'ptrow'},prev,h('div',{style:'flex:1;min-width:0'},h('div',{className:'sec',style:'margin:0 0 6px'},'Клавиша '+PRIO[k].k+(fr.length?' · зона на доске':' · зоны нет — для всех досок')),inp,sw)))}
+  body.append(h('div',{className:'filters',style:'margin-top:10px'},h('button',{className:'btn sm',onclick:()=>{arrangeZones();setTimeout(()=>{closeWin('ptags');tagSettings()},300)}},'Создать зоны на доске')))},{w:440})}
+
+/* ================= v55: первый визит — приветствие, своя доска, язык ================= */
+function welcome(){const d=$('#welcome');if(!d)return;const T=window.EN?(s=>window.demoTr(s)):(s=>s);
+  $('#wName').value=me();const tl=$('#wTpl');tl.textContent='';let pick='project';
+  for(const[k,t]of Object.entries(TEMPLATES)){const b=h('button',{type:'button',className:'wt'+(k===pick?' on':''),onclick:()=>{pick=k;tl.querySelectorAll('.wt').forEach(x=>x.classList.toggle('on',x===b))}},
+      h('span',{className:'ti',innerHTML:ic(t.icon,16)}),h('span',{},h('b',{},t.name),h('small',{},t.desc)));b.querySelector('.ti').style.background=t.hue;tl.append(b)}
+  $('#wLang').textContent=window.EN?'Русский':'English';
+  $('#wLang').onclick=()=>{localStorage.lang=window.EN?'ru':'en';location.reload()};
+  const done=()=>{delete localStorage.welcomePending;localStorage.welcomed='1'};
+  $('#wSkip').onclick=()=>{done();d.close()};d.onclose=done;
+  $('#wGo').onclick=()=>{const n=$('#wName').value.trim();if(n){localStorage.myName=n;updatePeople()}
+    const title=$('#wTitle').value.trim()||T('Мой проект');const old=boards[localStorage.welcomeBoard];
+    const b=createBoard(title,pick);if(old&&!old.deleted){old.deleted=true;old.delAt=now();touch(old)}delete localStorage.welcomeBoard;
+    openBoard(b.id);renderBoardList();done();d.close();setTimeout(()=>fitView(true,true),300);toast(T('Доска создана — она хранится в этом браузере'))};
+  d.showModal();setTimeout(()=>$('#wTitle').focus(),50)}
+
+/* v55: английский интерфейс вне демо — содержимое шаблонов и новых карточек тоже по-английски */
+if(window.EN){const TD={"Мудборд": "Moodboard", "Референсы — вставьте картинки (Ctrl+V)": "References — paste images (Ctrl+V)", "Цвета": "Colours", "Настроение в трёх словах:\n": "The mood in three words:\n", "<b>Берём:</b><ul><li><br></li></ul><b>Избегаем:</b><ul><li><br></li></ul>": "<b>Keep:</b><ul><li><br></li></ul><b>Avoid:</b><ul><li><br></li></ul>", "План проекта": "Project plan", "Задачи": "Tasks", "Надо сделать": "To do", "Собрать требования": "Gather requirements", "Сделать прототип": "Build a prototype", "В работе": "In progress", "Исследование и референсы": "Research and references", "Готово": "Done", "Идея проекта": "Project idea", "Готовность": "Readiness", "Сдача проекта": "Project delivery", "Риски": "Risks", "Не хватит времени на тесты": "Not enough time for testing", "<b>Цель проекта</b><ul><li>Для кого?</li><li>Что считается успехом?</li></ul>": "<b>Project goal</b><ul><li>Who is it for?</li><li>What counts as success?</li></ul>", "Исследование": "Research", "<b>Гипотеза</b><br>Что мы предполагаем?": "<b>Hypothesis</b><br>What do we assume?", "Факт 1\nЧто подтверждает?": "Fact 1\nWhat supports it?", "Факт 2\nЧто опровергает?": "Fact 2\nWhat contradicts it?", "<b>Вывод</b><br>Что из этого следует?": "<b>Conclusion</b><br>What follows from this?", "Главная идея": "Main idea", "Цели": "Goals", "Аудитория": "Audience", "Идеи": "Ideas", "Процесс": "Process", "Старт": "Start", "Получить заявку": "Receive a request", "Всё понятно?": "Is everything clear?", "Сделать задачу": "Do the task", "Уточнить детали": "Clarify details", "Да": "Yes", "Нет": "No", "Мозговой штурм": "Brainstorm", "Правила: без критики, количество важнее качества, потом голосуем 👍": "Rules: no criticism, quantity over quality, then vote 👍", "Что можно убрать, чтобы стало лучше?": "What could we remove to make it better?", "Какую проблему мы решаем на самом деле?": "What problem are we really solving?", "Что сказал бы самый строгий критик?": "What would the harshest critic say?", "Какая одна деталь сделает проект запоминающимся?": "Which single detail would make it memorable?", "Для кого это точно не предназначено?": "Who is this definitely not for?", "Чего пользователь боится — и как это снять?": "What does the user fear — and how do we remove it?", "Штурм": "Brainstorm", "Лучшее (по голосам)": "Best (by votes)", "Спринт": "Sprint", "Конец спринта": "End of sprint", "Подготовка": "Preparation", "Цели спринта": "Sprint goals", "Распределить задачи": "Assign tasks", "Запуск": "Launch", "Тестирование": "Testing", "Релиз": "Release", "Общий прогресс": "Overall progress", "Ретро: что прошло хорошо?": "Retro: what went well?", "Ретро: что улучшить?": "Retro: what to improve?"};
+  const trIn=o=>{if(!o||typeof o!=='object')return;for(const k in o){const v=o[k];if(typeof v==='string'){if(TD[v]!==undefined)o[k]=TD[v]}else if(v&&typeof v==='object')trIn(v)}};
+  {const _m=mk;mk=function(d,...a){const it=_m.call(this,d,...a);trIn(it);return it}}
+  for(const t of Object.values(TEMPLATES)){const _mk=t.make;t.make=()=>{const r=_mk();trIn(r);return r}}}
 /* ================= запуск ================= */
 (async()=>{setTheme(localStorage.theme||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'));buildDock();setTool('select');
   for(const b of await idb.all('boards'))boards[b.id]=b;
-  const first=()=>{const b=createBoard('Мой первый проект','project');
-    const tip=mk({type:'sticky',c:4,w:270,text:'Как пользоваться:\n• клик — выделить, ещё клик — редактировать\n• рамкой по фону — выделить несколько\n• колесо — зум, пробел/средняя кнопка — двигать холст\n• двойной клик по фону — добавить\n• P — карандаш, A — стрелка, I — пин, R — верёвка\n• Ctrl+V — картинка, ссылка или видео\n• 💡 и ✦ внизу — вдохновение и ИИ'},1300,80);b.items[tip.id]=tip;return b};
-  if(!Object.values(boards).some(b=>!b.deleted)&&!cfg.token)(window.DEMO?window.demoSeed:first)();
+  const first=()=>{const EN=window.EN&&!window.DEMO;const b=createBoard(EN?'My first project':'Мой первый проект','project');
+    const tip=mk({type:'sticky',c:4,w:270,text:EN?'How to use:\n• click — select, click again — edit\n• drag on the background — select several\n• wheel — zoom, space / middle button — pan\n• double-click the background — add a card\n• P — pen, A — arrow, I — pin, R — rope\n• Ctrl+V — image, link or video\n• full guide: the «Guide» button in the menu':'Как пользоваться:\n• клик — выделить, ещё клик — редактировать\n• рамкой по фону — выделить несколько\n• колесо — зум, пробел/средняя кнопка — двигать холст\n• двойной клик по фону — добавить\n• P — карандаш, A — стрелка, I — пин, R — верёвка\n• Ctrl+V — картинка, ссылка или видео\n• полный гайд — кнопка «Гайд» в меню проектов'},1300,80);b.items[tip.id]=tip;return b};
+  if(!Object.values(boards).some(b=>!b.deleted)&&!cfg.token){if(window.DEMO)window.demoSeed();else{const fb=first();if(!localStorage.welcomed){localStorage.welcomePending='1';localStorage.welcomeBoard=fb.id}}}
   const start=boards[localStorage.cur]&&!boards[localStorage.cur].deleted?localStorage.cur:Object.values(boards).find(b=>!b.deleted)?.id;
-  if(start)openBoard(start);bootScreen();setSync(cfg.token?'ok':'off');
+  if(start)openBoard(start);bootScreen();if(localStorage.welcomePending&&!window.DEMO)setTimeout(welcome,500);setSync(cfg.token?'ok':'off');
   if(cfg.token){await sync();if(!Object.values(boards).some(b=>!b.deleted))openBoard(first().id)}
   setInterval(()=>document.visibilityState==='visible'&&sync(),60000);setInterval(pollCur,4000);
   setInterval(()=>{paintMeta();if(wins.activity)renderWin('activity')},60000);
