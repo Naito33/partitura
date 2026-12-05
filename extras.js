@@ -1893,6 +1893,8 @@ ptStep=function(now){ptRaf=0;const dt=Math.min(.05,ptLast?(now-ptLast)/1000:.016
 for(const old of document.querySelectorAll('#cards .ptag'))old.remove();
 {const _cd=cnDone;cnDone=function(){_cd();ptClean()}}
 {const _o=openBoard;openBoard=function(...a){const r=_o.apply(this,a);ptClean();return r}}
+/* v58: вариант оформления карточки ставится сразу при отрисовке — без мигания */
+{const _ri=renderItem;renderItem=function(it,...a){const el=_ri.call(this,it,...a);try{skTag(el)}catch{}return el}}
 /* ================= запуск ================= */
 (async()=>{setTheme(localStorage.theme||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'));buildDock();setTool('select');
   for(const b of await idb.all('boards'))boards[b.id]=b;
@@ -1900,7 +1902,7 @@ for(const old of document.querySelectorAll('#cards .ptag'))old.remove();
     const tip=mk({type:'sticky',c:4,w:270,text:EN?'How to use:\n• click — select, click again — edit\n• drag on the background — select several\n• wheel — zoom, space / middle button — pan\n• double-click the background — add a card\n• P — pen, A — arrow, I — pin, R — rope\n• Ctrl+V — image, link or video\n• full guide: the «Guide» button in the menu':'Как пользоваться:\n• клик — выделить, ещё клик — редактировать\n• рамкой по фону — выделить несколько\n• колесо — зум, пробел/средняя кнопка — двигать холст\n• двойной клик по фону — добавить\n• P — карандаш, A — стрелка, I — пин, R — верёвка\n• Ctrl+V — картинка, ссылка или видео\n• полный гайд — кнопка «Гайд» в меню проектов'},1300,80);b.items[tip.id]=tip;return b};
   if(!Object.values(boards).some(b=>!b.deleted)&&!cfg.token){if(window.DEMO)window.demoSeed();else{const fb=first();if(!localStorage.welcomed){localStorage.welcomePending='1';localStorage.welcomeBoard=fb.id}}}
   const start=boards[localStorage.cur]&&!boards[localStorage.cur].deleted?localStorage.cur:Object.values(boards).find(b=>!b.deleted)?.id;
-  if(start)openBoard(start);bootScreen();if(localStorage.welcomePending&&!window.DEMO)setTimeout(welcome,500);setSync(cfg.token?'ok':'off');
+  if(start)openBoard(start);bootScreen();{const ab=$('#appBoot');if(ab){requestAnimationFrame(()=>ab.classList.add('out'));setTimeout(()=>ab.remove(),600)}}if(localStorage.welcomePending&&!window.DEMO)setTimeout(welcome,500);setSync(cfg.token?'ok':'off');
   if(cfg.token){await sync();if(!Object.values(boards).some(b=>!b.deleted))openBoard(first().id)}
   setInterval(()=>document.visibilityState==='visible'&&sync(),60000);setInterval(pollCur,4000);
   setInterval(()=>{paintMeta();if(wins.activity)renderWin('activity')},60000);
