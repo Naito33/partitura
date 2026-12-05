@@ -1317,7 +1317,7 @@ new MutationObserver(()=>{const c=$('#cards');if(c.classList.contains('loading')
 /* ================= v25: БЕТОН — этикетки на тёмном бетоне, тихий точечный рельеф ================= */
 const skHash=s=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h>>>0};
 /* номер этикетки и цвет — стабильно от id карточки */
-function skTag(el){const id=el.dataset?.id;if(!id||el.dataset.n)return;const x=skHash(id);el.dataset.n=String(x%1000).padStart(3,'0');el.dataset.v=String((x>>>10)%4);const K='倉区番検急済改第棚荷';el.dataset.k=(x>>>14)%3===0?K[(x>>>16)%K.length]+' ':''}
+function skTag(el){const id=el.dataset?.id;if(!id||el.dataset.v)return;const x=skHash(id);if(!el.dataset.n)el.dataset.n=String(x%1000).padStart(3,'0');el.dataset.v=String((x>>>10)%4);const K='倉区番検急済改第棚荷';if(el.dataset.k==null)el.dataset.k=(x>>>14)%3===0?K[(x>>>16)%K.length]+' ':''}
 new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.nodeType===1&&n.classList.contains('card'))skTag(n)}).observe($('#cards'),{childList:true});
 document.querySelectorAll('#cards>.card').forEach(skTag);
 const skH=(x,y)=>{let h=Math.imul(x,374761393)+Math.imul(y,668265263)|0;h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296};
@@ -1871,6 +1871,28 @@ if(window.EN){const TD={"Мудборд": "Moodboard", "Референсы — �
   const trIn=o=>{if(!o||typeof o!=='object')return;for(const k in o){const v=o[k];if(typeof v==='string'){if(TD[v]!==undefined)o[k]=TD[v]}else if(v&&typeof v==='object')trIn(v)}};
   {const _m=mk;mk=function(d,...a){const it=_m.call(this,d,...a);trIn(it);return it}}
   for(const t of Object.values(TEMPLATES)){const _mk=t.make;t.make=()=>{const r=_mk();trIn(r);return r}}}
+/* ================= v57: бирки в отдельном слое поверх всех карточек — не проваливаются под соседнюю ================= */
+const ptLayer=(()=>{let l=document.getElementById('ptLayer');if(!l){l=h('div',{id:'ptLayer'});world.append(l)}return l})();
+const ptRO=new ResizeObserver(()=>ptKick());
+function ptPos(t){const c=t._card;if(!c.isConnected||!c.offsetParent){t.style.display='none';return}t.style.display='';
+  t.style.left=(c.offsetLeft+t._ox)+'px';t.style.top=(c.offsetTop+c.offsetHeight-3)+'px'}
+function ptClean(){for(const t of[...ptLayer.children])if(!t._card?.isConnected||t._card._ptag!==t){ptTags.delete(t);t.remove()}}
+ptEnsure=function(el){const p=el.dataset.prio;let t=el._ptag;if(t&&!t.isConnected)t=el._ptag=null;
+  if(!p||!PRIO[p]||el.classList.contains('t-frame')||el.classList.contains('bare')||!skOn()){if(t){ptTags.delete(t);t.remove();el._ptag=null}return}
+  if(!t){t=h('div',{className:'ptag'});t.innerHTML='<i class="pstr">'+PT_CORD+'</i><b class="plbl"><span></span></b>';ptLayer.append(t);el._ptag=t;const x=skHash((el.dataset.id||'')+'p');
+    Object.assign(t,{_a:.3*((x%2)?1:-1),_w:0,_px:null,_pv:0,_card:el,_ox:16+(x>>>3)%34});ptRO.observe(el)}
+  if(t.dataset.p!==p){t.dataset.p=p;if(Math.abs(t._a)<.05)t._w+=.9*((Math.random()<.5)?1:-1)}
+  t.classList.toggle('dim',p==='nope');ptPaint(t,p);ptTags.add(t);ptPos(t);ptKick()};
+ptStep=function(now){ptRaf=0;const dt=Math.min(.05,ptLast?(now-ptLast)/1000:.016);ptLast=now;let live=false;
+  for(const t of ptTags){if(!t.isConnected||!t._card.isConnected){ptTags.delete(t);t.remove();continue}ptPos(t);const x=t._card.offsetLeft;
+    const px=t._px??x;const v=(x-px)/dt;const a=(v-(t._pv||0))/dt;t._px=x;t._pv=v;
+    const acc=-38*Math.sin(t._a)-2.6*t._w-Math.max(-4000,Math.min(4000,a))*.0045*Math.cos(t._a);t._w+=acc*dt;t._a+=t._w*dt;
+    if(t._a>1.1){t._a=1.1;t._w*=-.4}if(t._a<-1.1){t._a=-1.1;t._w*=-.4}
+    t.style.transform=`rotate(${(t._a*57.3).toFixed(2)}deg)`;if(Math.abs(t._a)>.002||Math.abs(t._w)>.002||Math.abs(v)>1)live=true;else{t._a=0;t._w=0;t.style.transform=''}}
+  if(live)ptKick();else ptLast=0};
+for(const old of document.querySelectorAll('#cards .ptag'))old.remove();
+{const _cd=cnDone;cnDone=function(){_cd();ptClean()}}
+{const _o=openBoard;openBoard=function(...a){const r=_o.apply(this,a);ptClean();return r}}
 /* ================= запуск ================= */
 (async()=>{setTheme(localStorage.theme||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'));buildDock();setTool('select');
   for(const b of await idb.all('boards'))boards[b.id]=b;

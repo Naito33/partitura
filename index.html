@@ -1261,7 +1261,9 @@ li[data-rid]{position:relative}
 #tourCap i{font-style:normal;color:var(--orn,#e2561d);font-weight:700}
 .demo-tour #emptyHint{display:none}
 /* v55: бирка как на фото — картон, люверс, шнур, вертикальная надпись в рамке */
-.ptag{top:calc(100% - 3px)!important}
+#ptLayer{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none;z-index:99990}
+#ptLayer .ptag{position:absolute}
+.ptag.dim{opacity:.62}
 .ptag .pstr{display:block;position:relative;z-index:2;width:16px;height:34px;background:none!important;box-shadow:none!important}
 .ptag .pstr:before{display:none!important}
 .ptag .pstr svg{display:block}
@@ -1297,6 +1299,16 @@ li[data-rid]{position:relative}
 #welcome a.btn{text-decoration:none}
 #guideBtn{text-decoration:none}
 .demo #sLangRow{display:none}
+/* v57: тур — клики, подсказки клавиш, резинка связи */
+.tourRip{position:fixed;z-index:299999;width:10px;height:10px;margin:-5px 0 0 -5px;border:2px solid #e2561d;border-radius:50%;pointer-events:none;animation:tourRip .55s cubic-bezier(.2,.7,.3,1) forwards}
+@keyframes tourRip{from{transform:scale(.4);opacity:.95}to{transform:scale(4.2);opacity:0}}
+#tourKeys{position:fixed;right:44px;bottom:110px;transform:translate(0,8px);z-index:300000;display:flex;gap:8px;align-items:center;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none}
+#tourKeys.on{opacity:1;transform:translate(0,0)}
+#tourKeys kbd{min-width:34px;padding:8px 12px;text-align:center;font:700 15px "Space Mono",monospace;color:#151514;background:#d3d0c8;border-radius:4px;box-shadow:0 3px 0 #8a877f,0 8px 18px rgba(0,0,0,.5)}
+#tourKeys b{color:#d3d0c8;font:700 16px "Space Mono",monospace}
+#tourRub{position:fixed;inset:0;width:100vw;height:100vh;z-index:299998;pointer-events:none;opacity:0}#tourRub.on{opacity:1}
+.tour-hover{filter:brightness(1.25)}
+.demo-tour #hint{display:none!important}
 </style>
 </head>
 <body data-tool="select">
@@ -1387,8 +1399,8 @@ li[data-rid]{position:relative}
 <input type="file" id="importPick" accept=".json,.tldr,application/json" hidden>
 <div id="toast" class="glass"></div>
 <div id="tip"></div>
-<script src="demo.js?v=56"></script>
-<script src="app.js?v=55"></script>
-<script src="extras.js?v=55"></script>
+<script src="demo.js?v=57"></script>
+<script src="app.js?v=57"></script>
+<script src="extras.js?v=57"></script>
 </body>
 </html>

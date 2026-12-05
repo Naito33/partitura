@@ -28,6 +28,7 @@ document.documentElement.lang='en';
 for(const m of['toLocaleDateString','toLocaleString','toLocaleTimeString']){const f=Date.prototype[m];Date.prototype[m]=function(l,...a){return f.call(this,l==='ru'?'en-US':l,...a)}}
 /* --- interface dictionary --- */
 const D={
+'Документ':'Document','Горизонтальная':'Horizontal bar','Спидометр':'Gauge','Прогресс проекта':'Project progress','Узел майнд-карты':'Mind map node','Треугольник':'Triangle',
 'Добро пожаловать':'Welcome','Это ваша личная доска: всё хранится в этом браузере, регистрация не нужна. Синхронизацию между устройствами и работу в команде можно включить позже в настройках.':'This is your own board: everything is stored in this browser, no sign-up needed. Sync between devices and teamwork can be turned on later in Settings.',
 'Как вас зовут':'Your name','Название первой доски':'Name of your first board','С чего начать':'Start from','Гайд ↗':'Guide ↗','Гайд':'Guide','Посмотреть демо':'See the demo','Пропустить':'Skip','Создать доску':'Create board',
 'Мой проект':'My project','Доска создана — она хранится в этом браузере':'Board created — it is stored in this browser','Бирки важности':'Priority tags','Бирки: названия и цвета…':'Tags: names and colours…','Надпись берётся из названия зоны':'The text comes from the zone name',
@@ -142,7 +143,7 @@ for(const f of['prompt','confirm','alert']){const o=window[f];window[f]=(m,...a)
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',startTr);else startTr();
 
 /* --- runs after the app is loaded (called from extras.js before startup) --- */
-window.enInit=function(){window.plural=function(n,a,b,c){const p=PL[a];if(p)return Math.abs(n)===1?p[0]:p[1];return a};try{plural=window.plural}catch{}};
+window.enInit=function(){{const st=document.createElement('style');st.textContent=`.rows .rt:empty:before{content:'Item'!important}.kt .rt:empty:before{content:'Task'!important}.lq[data-glass=concrete] #cards>.card[data-done]:not(.bare)>.bd:after{content:'ACCEPTED'!important}`;document.head.append(st)}window.plural=function(n,a,b,c){const p=PL[a];if(p)return Math.abs(n)===1?p[0]:p[1];return a};try{plural=window.plural}catch{}};
 window.demoInit=function(){
   window.enInit();
   /* banner */
@@ -157,7 +158,7 @@ window.demoInit=function(){
       if(hide&&!el.querySelector?.('#sSave'))el.style.display='none'}
     for(const id of['sOff','inviteBtn','sOwner','sRepo','sToken','sLive'])document.getElementById(id)?.closest('label,div,button')?.style.setProperty('display','none');document.getElementById('sOff')&&(document.getElementById('sOff').style.display='none')}
   document.getElementById('sync')?.style.setProperty('display','none');
-  const st=document.createElement('style');st.textContent=`.lq[data-glass=concrete] #cards>.card[data-done]:not(.bare)>.bd:after{content:'ACCEPTED'!important}`;document.head.append(st);
+  const st=document.createElement('style');st.textContent=`.lq[data-glass=concrete] #cards>.card[data-done]:not(.bare)>.bd:after{content:'ACCEPTED'!important}.rows .rt:empty:before{content:'Item'!important}.kt .rt:empty:before{content:'Task'!important}`;document.head.append(st);
   {const _o=openBoard;openBoard=function(...a){const r=_o.apply(this,a);setTimeout(()=>window.demoArt(),700);return r}}
   /* screenshot helpers: ?demo&shot&board=Moodboard&cli=cards&sel=kanban */
   if(q.has('shot')){document.documentElement.classList.add('demo-shot');const t=q.get('board');
@@ -168,115 +169,167 @@ window.demoInit=function(){
 let tourSound=false,tourSeen=true;
 addEventListener('message',e=>{if(e.origin!==location.origin)return;const d=e.data||{};if('tourSound'in d)tourSound=!!d.tourSound;if('tourVisible'in d)tourSeen=!!d.tourVisible;
   try{if(tourSound&&tourSeen){sfxInit();if(sfxCtx.state==='suspended')sfxCtx.resume()}else if(typeof sfxCtx!=='undefined'&&sfxCtx&&sfxCtx.state==='running')sfxCtx.suspend()}catch{}});
-async function runTour(){const W=ms=>new Promise(r=>setTimeout(r,ms));
+async function runTour(){const W=ms=>new Promise(r=>setTimeout(r,ms));const R=(a,b)=>a+Math.random()*(b-a);
   const REC=q.has('rec');let rec=null,chunks=[],music=null;
   if(REC)tourSound=true;
   {const _s=sfx;sfx=function(k){if(!tourSound||!tourSeen||document.hidden)return;if(k==='type')k='key';return _s(k)}}
   parent?.postMessage({tourReady:true},location.origin);
-  /* --- audio: app sounds + original background loop, routed into the recording --- */
+  /* lighter page while recording: static concrete background */
+  if(REC){try{cancelAnimationFrame(skRaf);skRaf=0;skLoop=function(){};setTimeout(()=>skDraw(3.7),50)}catch{}}
+  /* --- audio: app sounds + original loop, routed into the recording --- */
   let recDest=null;
   const audioSetup=()=>{try{sfxCtx??=new AudioContext();const a=sfxCtx;recDest=a.createMediaStreamDestination();
     const _c=AudioNode.prototype.connect;AudioNode.prototype.connect=function(t,...r){const res=_c.call(this,t,...r);if(t===a.destination&&this.context===a)try{_c.call(this,recDest)}catch{}return res};
     sfxInit();if(a.state==='suspended')a.resume();music=startMusic(a)}catch(e){console.warn('audio',e)}};
   if(REC){audioSetup();try{const st=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:30,width:1920,height:1080},audio:false,preferCurrentTab:true,selfBrowserSurface:'include'});
     const ms=new MediaStream([...st.getVideoTracks(),...(recDest?recDest.stream.getAudioTracks():[])]);
-    const mt=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
-    rec=new MediaRecorder(ms,{mimeType:mt,videoBitsPerSecond:4.5e6,audioBitsPerSecond:128000});rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);rec.start(1000);await W(500)}catch(e){document.title='REC-ERROR '+e.message;return}}
+    const mt=['video/webm;codecs=vp8,opus','video/webm;codecs=vp9,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
+    rec=new MediaRecorder(ms,{mimeType:mt,videoBitsPerSecond:5e6,audioBitsPerSecond:128000});rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);rec.start(1000);await W(500)}catch(e){document.title='REC-ERROR '+e.message;return}}
+  const snd=f=>{if(!tourSound||!tourSeen||document.hidden)return;try{sfxInit();f()}catch{}};
+  const mclick=()=>snd(()=>{tone(3400,.012,{vol:.12,type:'square',atk:.001});tone(170,.03,{vol:.16,atk:.001});tone(2600,.01,{vol:.07,type:'square',at:.085,atk:.001})});
+  const whoosh=(d,ms)=>{if(d<110)return;snd(()=>swoosh(Math.min(.42,ms/1000*.7),260+Math.min(600,d*.3),1300+Math.min(1800,d*1.4),{vol:Math.min(.13,.035+d/9000)}))};
+  /* --- overlay: cursor, click ripple, captions, key cast, rubber line --- */
   const cur_=document.createElement('div');cur_.id='tourCur';cur_.innerHTML='<svg width="26" height="30" viewBox="0 0 18 20"><path d="M2 2l13 6.5-6 1.5-2.5 6z" fill="#e2561d" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>';document.body.append(cur_);
   const cap=document.createElement('div');cap.id='tourCap';cap.innerHTML='<i></i><span></span>';document.body.append(cap);
-  let step=0;const say=async(t,hold=0)=>{if(!t){cap.classList.remove('on');return}cap.classList.remove('on');await W(160);step++;cap.querySelector('i').textContent=String(step).padStart(2,'0');cap.querySelector('span').textContent=t;cap.classList.add('on');if(hold)await W(hold)};
-  let cx=innerWidth*.55,cy=innerHeight*.7;
-  const place_=(x,y,ms=0)=>{cx=x;cy=y;cur_.style.transition=ms?`transform ${ms}ms cubic-bezier(.45,.05,.25,1)`:'none';cur_.style.transform=`translate(${x}px,${y}px)`};
-  place_(cx,cy);
+  const keys=document.createElement('div');keys.id='tourKeys';document.body.append(keys);
+  const rub=document.createElementNS('http://www.w3.org/2000/svg','svg');rub.id='tourRub';rub.innerHTML='<line stroke="#e2561d" stroke-width="2.5" stroke-dasharray="7 5" stroke-linecap="round"/>';document.body.append(rub);
+  let chap='';const say=async(c,t,hold=0)=>{if(!t){cap.classList.remove('on');return}cap.classList.remove('on');await W(140);if(c)chap=c;cap.querySelector('i').textContent=chap;cap.querySelector('span').textContent=t;cap.classList.add('on');if(hold)await W(hold)};
+  const kc=async(...k)=>{keys.innerHTML=k.map(x=>`<kbd>${x}</kbd>`).join('<b>+</b>');keys.classList.add('on');sfx('key');clearTimeout(kc.t);kc.t=setTimeout(()=>keys.classList.remove('on'),1100);await W(260)};
+  let cx=innerWidth*.6,cy=innerHeight*.72;const setC=(x,y)=>{cx=x;cy=y;cur_.style.transform=`translate(${x}px,${y}px)`};setC(cx,cy);
   const vr=()=>vp.getBoundingClientRect();const scr=(wx,wy)=>{const r=vr();return[r.left+view.x+wx*view.s,r.top+view.y+wy*view.s]};
-  const to=async(t,ms=520)=>{let x,y;if(t instanceof Element){const r=t.getBoundingClientRect();x=r.left+r.width*.5;y=r.top+r.height*.55}else[x,y]=scr(t[0],t[1]);place_(x,y,ms);await W(ms+40)};
-  const tap=async()=>{cur_.classList.add('tap');sfx('tick');await W(120);cur_.classList.remove('tap');await W(80)};
-  const dockBtn=re=>[...document.querySelectorAll('#dock button')].find(b=>re.test(b.dataset.tip||b.title||''));
-  const ctxBtn=re=>[...document.querySelectorAll('#ctx button')].find(b=>re.test(b.title||b.textContent||''));
-  const menuItem=re=>[...document.querySelectorAll('.pop button,.pop .mi,.pop [role=menuitem]')].find(b=>re.test(b.textContent||''));
-  const look=async(x,y,w,h,ms=1000,max=1.1)=>{const V=vr(),pad=80;const s=Math.min(max,Math.min((V.width-pad*2)/w,(V.height-pad*2-90)/h));const t={s,x:V.width/2-(x+w/2)*s,y:V.height/2+35-(y+h/2)*s},f={...view},t0=performance.now();
+  const pt=t=>{if(t instanceof Element){const r=t.getBoundingClientRect();return[r.left+r.width*R(.42,.58),r.top+r.height*R(.45,.62)]}return scr(t[0],t[1])};
+  /* human-like motion: curved path, distance-based speed, a small overshoot and settle */
+  const glide=(x,y,ms,follow)=>new Promise(res=>{const x0=cx,y0=cy,dx=x-x0,dy=y-y0,d=Math.hypot(dx,dy)||1;const bend=R(-.2,.2)*d,mx=x0+dx/2-dy/d*bend,my=y0+dy/2+dx/d*bend;
+    const os=Math.min(9,d*.025),ox=x+dx/d*os,oy=y+dy/d*os;const t0=performance.now();
+    const f=n=>{const k=Math.max(0,Math.min(1,(n-t0)/ms));const e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;const u=1-e;
+      let px=u*u*x0+2*u*e*mx+e*e*ox,py=u*u*y0+2*u*e*my+e*e*oy;setC(px,py);follow?.(px,py);if(k<1)requestAnimationFrame(f);else res()};requestAnimationFrame(f)});
+  const to=async(t,o={})=>{const[x,y]=pt(t);const d=Math.hypot(x-cx,y-cy);const ms=o.ms||Math.max(240,Math.min(1050,220+d*.6))*R(.9,1.12);whoosh(d,ms);await glide(x,y,ms,o.follow);
+    const[ex,ey]=[x,y];await new Promise(r=>{const t0=performance.now(),sx=cx,sy=cy;const f=n=>{const k=Math.min(1,(n-t0)/90);setC(sx+(ex-sx)*k,sy+(ey-sy)*k);if(k<1)requestAnimationFrame(f);else r()};requestAnimationFrame(f)});
+    if(t instanceof Element){t.dispatchEvent(new PointerEvent('pointerover',{bubbles:true,pointerType:'mouse'}));t.classList.add('tour-hover');setTimeout(()=>t.classList.remove('tour-hover'),700)}await W(R(40,120))};
+  const tap=async()=>{cur_.classList.add('tap');mclick();const rp=document.createElement('div');rp.className='tourRip';rp.style.left=cx+'px';rp.style.top=cy+'px';document.body.append(rp);setTimeout(()=>rp.remove(),600);await W(110);cur_.classList.remove('tap');await W(R(70,140))};
+  const click=async(el,o)=>{if(!el)return;await to(el,o);await tap();el.click()};
+  const idle=async ms=>{const end=performance.now()+ms;while(performance.now()<end){const s=Math.min(end-performance.now(),R(300,700));await glide(cx+R(-14,14),cy+R(-9,9),s)}};
+  const dockBtn=re=>[...document.querySelectorAll('#dock button')].find(b=>re.test((b.dataset.tip||'')+' '+(b.title||'')));
+  const ctxBtn=re=>[...document.querySelectorAll('#ctx button')].find(b=>re.test((b.title||'')+' '+(b.textContent||'')));
+  const menuItem=re=>[...document.querySelectorAll('.pop button')].find(b=>re.test(b.textContent||''));
+  const look=async(x,y,w,h,ms=1100,max=1.1)=>{const V=vr(),pad=80;const s=Math.min(max,Math.min((V.width-pad*2)/w,(V.height-pad*2-90)/h));const t={s,x:V.width/2-(x+w/2)*s,y:V.height/2+35-(y+h/2)*s},f={...view},t0=performance.now();
+    snd(()=>swoosh(ms/1000*.6,200,900,{vol:.05}));
     await new Promise(res=>{const st=n=>{const k=Math.max(0,Math.min(1,(n-t0)/ms)),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;view={x:f.x+(t.x-f.x)*e,y:f.y+(t.y-f.y)*e,s:f.s+(t.s-f.s)*e};applyView();if(k<1)requestAnimationFrame(st);else res()};requestAnimationFrame(st)})};
-  const typeEl=async(el,text,ms=34)=>{if(!el)return;const inp=el.matches('input,textarea');for(const ch of text){if(inp)el.value+=ch;else el.textContent+=ch;sfx('key');await W(ms+(ch===' '?22:0)+Math.random()*18)}};
+  const typeEl=async(el,text,ms=36,typo=true)=>{if(!el)return;const inp=el.matches('input,textarea');const add=c=>{if(inp)el.value+=c;else el.textContent+=c;if(inp)el.dispatchEvent(new Event('input',{bubbles:true}))};
+    const del=()=>{if(inp)el.value=el.value.slice(0,-1);else el.textContent=el.textContent.slice(0,-1);if(inp)el.dispatchEvent(new Event('input',{bubbles:true}))};
+    let did=!typo;for(const ch of text){if(!did&&/[a-z]/.test(ch)&&Math.random()<.06&&text.length>8){did=true;add('qwertyuiop'[Math.random()*10|0]);sfx('key');await W(ms+120);await W(180);del();sfx('key');await W(ms+60)}
+      add(ch);sfx('key');await W(ms+(ch===' '?R(20,60):0)+R(0,30))}};
   const card=it=>elOf(it.id);const T=sel=>document.querySelector(sel);
-  const iso=d=>new Date(Date.now()+d*864e5).toISOString().slice(0,10);
-  const move=async(it,x,y,ms=800)=>{const el=card(it);await to(el.querySelector('.hd')||el,450);await tap();sfx('tool');const x0=it.x,y0=it.y,t0=performance.now();document.body.classList.add('dragging');
-    await new Promise(res=>{const f=n=>{const k=Math.max(0,Math.min(1,(n-t0)/ms)),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;it.x=Math.round(x0+(x-x0)*e);it.y=Math.round(y0+(y-y0)*e);place(el,it);
-      const r=(el.querySelector('.hd')||el).getBoundingClientRect();place_(r.left+r.width*.5,r.top+r.height*.55);drawLinks();if(k<1)requestAnimationFrame(f);else res()};requestAnimationFrame(f)});
-    document.body.classList.remove('dragging');edit(it,{x:it.x,y:it.y});sfx('copy')};
-  const sticky=async(t,x,y,c,via)=>{let it;
-    if(via==='menu'){const[sx,sy]=scr(x+40,y+40);place_(sx,sy,500);await W(540);await tap();showCanvasMenu(sx,sy);sfx('open');await W(420);const mi=menuItem(/Sticky|Стикер/);if(mi){await to(mi,380);await tap()}closePops();
-      it=addItem({type:'sticky',text:'',c,w:210,noFocus:true,noSelect:true},x,y)}
-    else{await to(dockBtn(/Sticky|Стикер/),480);await tap();it=addItem({type:'sticky',text:'',c,w:210,noFocus:true,noSelect:true},x,y)}
-    await W(220);const tx=card(it).querySelector('.txt');await to(tx,380);await typeEl(tx,t);edit(it,{text:t});await W(220);return it};
-  const cliType=async cmd=>{const inp=T('#cli input');for(const ch of cmd){inp.value+=ch;sfx('key');await W(42+Math.random()*25)}await W(220);sfx('ok');cliRun(inp.value);inp.value='';await W(300)};
-  const noOf=it=>it.no??board().items[it.id]?.no;
+  const newest=async fn=>{const before=new Set(Object.keys(board().items));await fn();await W(120);return Object.values(board().items).filter(i=>!before.has(i.id)&&i.type[0]!=='_').pop()};
+  const blur=()=>{document.activeElement?.blur?.();setSel([]);closePops()};
+  const move=async(it,x,y,ms)=>{const el=card(it);const hdl=el.querySelector('.hd')||el;await to(hdl);cur_.classList.add('tap');mclick();sfx('tool');
+    const x0=it.x,y0=it.y,[sx,sy]=[cx,cy];const d=Math.hypot(x-x0,y-y0)*view.s;ms=ms||Math.max(450,Math.min(1100,300+d*.7));whoosh(d,ms);const t0=performance.now();document.body.classList.add('dragging');
+    await new Promise(res=>{const f=n=>{const k=Math.max(0,Math.min(1,(n-t0)/ms)),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;it.x=Math.round(x0+(x-x0)*e);it.y=Math.round(y0+(y-y0)*e);place(el,it);
+      setC(sx+(x-x0)*e*view.s,sy+(y-y0)*e*view.s);drawLinks();if(k<1)requestAnimationFrame(f);else res()};requestAnimationFrame(f)});
+    document.body.classList.remove('dragging');cur_.classList.remove('tap');edit(it,{x:it.x,y:it.y});sfx('copy');await W(R(120,220))};
+  const rubber=async(a,b,mk)=>{const[x1,y1]=pt(card(a));await to(card(a),{});await tap();const ln=rub.querySelector('line');ln.setAttribute('x1',x1);ln.setAttribute('y1',y1);ln.setAttribute('x2',x1);ln.setAttribute('y2',y1);rub.classList.add('on');
+    await to(card(b),{follow:(x,y)=>{ln.setAttribute('x2',x);ln.setAttribute('y2',y)}});await tap();rub.classList.remove('on');mk();sfx('ok');await W(250)};
+  const fromDock=async(re,x,y)=>{const b=dockBtn(re);await to(b);await W(R(150,350));await tap();const it=await newest(()=>b.click());if(it&&x!=null)await move(it,x,y);return it};
+  const fromMore=async(re,x,y)=>{const b=dockBtn(/More|Ещё/);await to(b);await tap();b.click();sfx('open');await W(380);const mi=menuItem(re);await to(mi);await tap();const it=await newest(()=>mi.click());closePops();if(it&&x!=null)await move(it,x,y);return it};
+  const cliType=async cmd=>{const inp=T('#cli input');for(const ch of cmd){inp.value+=ch;sfx('key');await W(R(38,85))}await W(R(180,320));await kc('Enter');sfx('ok');cliRun(inp.value);inp.value='';await W(300)};
+  const noOf=it=>board().items[it.id]?.no;
+  const typeInto=async(it,text,sel='.txt')=>{const el=card(it).querySelector(sel);await to(el);await tap();if(!el.matches('input,textarea')){el.focus?.()}await typeEl(el,text);return el};
   try{
-    const b=board();view.s=1;view.x=vr().width/2-380;view.y=250;applyView();
-    await say('Grain — a coffee shop, planned from an empty board',1700);
-    /* 1. title from the dock */
-    await say('Add a title');await to(dockBtn(/^Text|Текст|Heading|Заголовок/)||dockBtn(/Sticky|Стикер/),480);await tap();
-    const hd=addItem({type:'heading',text:'',w:560,noFocus:true,noSelect:true},0,-130);await W(200);
-    await to(card(hd).querySelector('.txt')||card(hd),380);await typeEl(card(hd).querySelector('.txt'),'Grain — coffee shop',40);edit(hd,{text:'Grain — coffee shop'});await W(300);
-    /* 2. stickies: dock + right-click menu */
-    await say('Ideas go on stickies — from the dock or the right-click menu');
-    const st=[];st.push(await sticky('Near the campus',0,10,1));st.push(await sticky('Six drinks, no food',240,30,3,'menu'));st.push(await sticky('Budget: 40k',590,250,2));
-    /* 3. recolor through the card bar */
-    await say('Select a card — its toolbar opens');await to(card(st[0]),420);await tap();setSel([st[0].id]);await W(450);
-    const cb=ctxBtn(/^(Цвет|Colou?r)$/);if(cb){await to(cb,420);await tap();cb.click();await W(380);const sw=[...document.querySelectorAll('.pop.swatches button')][4];if(sw){await to(sw,360);await tap();sw.click()}}
-    await W(300);setSel([]);closePops();
-    /* 4. section */
-    await say('Group them in a section, drag the stray one in');const fr=addItem({type:'frame',title:'',w:760,h:250,noFocus:true,noSelect:true},-30,-50);await W(260);
-    const ti=card(fr).querySelector('.ttl');await to(ti,420);await tap();await typeEl(ti,'Ideas',60);edit(fr,{title:'Ideas'});ti.dispatchEvent(new Event('input'));await W(200);
-    await move(st[2],500,20,850);await W(400);
-    /* 5. checklist */
-    await look(-40,-150,1180,460,900);await say('A checklist for what must happen first');await to(dockBtn(/Checklist|Чек-лист/),480);await tap();
-    const td=addItem({type:'todo',title:'',rows:[],w:300,noFocus:true,noSelect:true},790,-50);await W(260);
-    const tt=card(td).querySelector('input.ttl');await to(tt,380);await typeEl(tt,'Before opening');edit(td,{title:'Before opening'});
-    for(const r of['Sign the lease','Buy an espresso machine','Hire 2 baristas']){const row={id:uid(),text:'',done:false};edit(td,()=>td.rows.push(row));rerenderCard(td.id);await W(140);
-      const rt=card(td).querySelector(`li[data-rid="${row.id}"] .rt`);await to(rt,300);await typeEl(rt,r,30);edit(td,()=>row.text=r);await W(120)}
-    rerenderCard(td.id);await W(300);
-    /* 6. kanban */
-    await look(-40,-150,1180,860,900);await say('Plan the work on a kanban');await to(dockBtn(/Kanban|Канбан/),480);await tap();
-    const kb=addItem({type:'kanban',title:'Opening plan',w:740,cols:[{id:uid(),title:'To do',tasks:[]},{id:uid(),title:'In progress',tasks:[]},{id:uid(),title:'Done',tasks:[]}],noFocus:true,noSelect:true},-30,310);await W(300);
-    for(const t of['Hire 2 baristas','Design the menu','Order cups and beans']){const task={id:uid(),text:''};edit(kb,()=>kb.cols[0].tasks.push(task));rerenderCard(kb.id);await W(140);
-      const rt=card(kb).querySelector(`.kt[data-tid="${task.id}"] .rt`);await to(rt,300);await typeEl(rt,t,30);edit(kb,()=>task.text=t);await W(120)}
-    rerenderCard(kb.id);await W(250);
-    const mt=kb.cols[0].tasks.find(t=>t.text==='Design the menu');
-    const nx=card(kb).querySelector(`.kt[data-tid="${mt.id}"] button[title="Next"],.kt[data-tid="${mt.id}"] button[title="Дальше"]`);await to(nx,420);await tap();nx?.click();sfx('copy');await W(700);
-    /* 7. deadline + progress + links */
-    await say('Opening date and a progress meter that counts itself');const dl=addItem({type:'deadline',title:'Grand opening',date:iso(30),w:300,noFocus:true,noSelect:true},790,310);sfx('add');await to(card(dl),420);await W(420);
-    const pr=addItem({type:'progress',title:'Ready to open',mode:'all',w:300,noFocus:true,noSelect:true},790,570);sfx('add');await to(card(pr),420);await W(500);
-    await say('Connect cards with the arrow tool');setTool('arrow');await to(dockBtn(/Arrow|Стрелка/)||card(td),420);await tap();
-    await to(card(td),420);await tap();await to(card(pr),600);await tap();addConn(td.id,pr.id,'arrow');sfx('ok');await W(380);
-    await to(card(kb),420);await tap();await to(card(dl),600);await tap();addConn(kb.id,dl.id,'arrow');sfx('ok');await W(380);setTool('select');
-    /* 8. a reference image */
-    await look(-40,-150,1600,1000,900,.8);await say('Paste a reference picture — Ctrl+V');const im=addItem({type:'image',src:'demo/dot-flower.png',ar:1,w:300,bare:true,noFocus:true,noSelect:true},1150,-60);sfx('add');await to(card(im),500);await W(600);
-    /* 9. priorities with the real menu */
-    await say('Rate what matters — a tag hangs from the card');await to(card(st[2]),450);await tap();setSel([st[2].id]);await W(380);
-    let pb=ctxBtn(/Важность|Priority|Importance/i);if(pb){await to(pb,420);await tap();pb.click();await W(450);const mi=menuItem(/Must have|Необходимо/);if(mi){await to(mi,380);await tap();mi.click()}else setPrio([st[2]],'must')}else setPrio([st[2]],'must');
-    setSel([]);closePops();await move(st[2],st[2].x+20,st[2].y+6,350);await W(900);
-    await to(card(st[1]),450);await tap();setSel([st[1].id]);await W(250);sfx('key');setPrio([st[1]],'should');setSel([]);await W(900);
-    /* 10. tag names and colours */
-    await say('Rename the tags and pick their colour');tagSettings();sfx('open');await W(500);const w=wins.ptags;if(w){const inp=w.querySelector('.ptrow input');await to(inp,450);await tap();inp.value='';inp.dispatchEvent(new Event('input'));
-      for(const ch of'Priority'){inp.value+=ch;inp.dispatchEvent(new Event('input'));sfx('key');await W(55)}
-      const bl=w.querySelector('.ptrow .ptsw button');await to(bl,420);await tap();bl.click();await W(900);closeWin('ptags');sfx('close')}
-    await to(card(st[2]),450);await W(800);
-    /* 11. linked tasks */
-    await look(-40,-150,1180,1000,800);await say('Tick a task once — it moves to Done on the kanban too');const row=td.rows.find(r=>r.text==='Hire 2 baristas');
-    const chk=card(td).querySelector(`li[data-rid="${row.id}"] input[type=checkbox]`);await to(chk,450);await tap();chk.click();await W(600);
-    await to(card(kb).querySelectorAll('.kc')[2],600);await W(900);await to(card(pr),500);await W(800);
-    /* 12. terminal as a tool */
-    await say('The terminal drives the board: find, create, rate, accept');openCli();sfx('open');await W(350);
-    await cliType('find barista');await W(900);
-    await cliType('new sticky Loyalty card: every 10th coffee free');await W(700);
-    const loy=Object.values(board().items).find(i=>i.type==='sticky'&&/Loyalty/.test(i.text||''));
-    if(loy){await move(loy,1180,330,700);await cliType('prio '+noOf(loy)+' must');await W(800)}
-    await cliType('go '+noOf(td));await W(900);
-    await cliType('done '+noOf(td));await W(1300);
-    T('#cli').hidden=true;sfx('close');setSel([]);closePops();
-    /* 13. the whole board */
-    await say('The whole plan on one board');place_(innerWidth*.82,innerHeight*.86,700);await look(-60,-180,1660,1180,1500,.9);await W(2200);
-    await say('Make your own — naito33.github.io/partitura',2600);await say('');await W(400)}catch(e){console.warn('tour',e);document.title='TOUR-ERROR '+e.message}
+    const b=board();view.s=1;view.x=vr().width/2-380;view.y=270;applyView();
+    await say('00','Grain — a coffee shop, planned on an empty board',1800);
+    /* ---------- 01 CAPTURE ---------- */
+    await say('01 · CAPTURE','Name the board — Heading from the + menu');
+    const hd=await fromMore(/Heading|Заголовок/,0,-160);edit(hd,{w:720});place(card(hd),hd);{const el=card(hd).querySelector('.txt');await to(el);await tap();el.textContent='';await typeEl(el,'Grain — coffee shop',40);edit(hd,{text:'Grain — coffee shop'})}
+    blur();await idle(500);
+    await say('','Ideas go on stickies');
+    const st=[];
+    {const s=await fromDock(/Sticky|Стикер/,0,10);await typeInto(s,'Near the campus');edit(s,{text:'Near the campus'});blur();st.push(s)}
+    await say('','…or right-click the canvas');
+    {const[sx,sy]=scr(290,60);await to([290,60]);await tap();showCanvasMenu(sx,sy);sfx('open');await W(500);const mi=menuItem(/Sticky|Стикер/);await to(mi);await tap();
+      const s=await newest(()=>mi.click());closePops();edit(s,{c:3});place(card(s),s);await typeInto(s,'Six drinks, no food');edit(s,{text:'Six drinks, no food'});blur();st.push(s)}
+    {const s=await fromDock(/Sticky|Стикер/,580,260);await typeInto(s,'Budget: 40k');edit(s,{text:'Budget: 40k'});blur();st.push(s)}
+    await say('','Select a card — its toolbar opens');await to(card(st[0]));await tap();setSel([st[0].id]);await W(450);
+    {const cb=ctxBtn(/^(Цвет|Colou?r)\b/);if(cb){await click(cb);sfx('open');await W(420);const sw=[...document.querySelectorAll('.pop.swatches button')][4];await click(sw)}}
+    await W(250);blur();
+    await say('','Oops — Delete… and Ctrl+Z brings it back');await to(card(st[1]));await tap();setSel([st[1].id]);await W(300);await kc('Del');deleteSel();sfx('del');await W(700);await kc('Ctrl','Z');undo();sfx('undo');await W(700);blur();
+    await say('','Group them in a section and drag the stray one in');
+    const fr=await fromDock(/Section|Раздел/,-30,-60);edit(fr,{w:780,h:260});place(card(fr),fr);await W(150);
+    {const ti=card(fr).querySelector('.ttl');await to(ti);await tap();ti.focus();await typeEl(ti,'Ideas',70,false);edit(fr,{title:'Ideas'});blur()}
+    await move(st[2],500,20);await idle(400);
+    /* ---------- 02 PLAN ---------- */
+    await look(-40,-170,1200,480,1000);await say('02 · PLAN','A checklist: what must happen first');
+    const td=await fromDock(/Checklist|Чек-лист/,800,-60);
+    {const tt=card(td).querySelector('input.ttl');await to(tt);await tap();tt.focus();await typeEl(tt,'Before opening');edit(td,{title:'Before opening'})}
+    const rowsTxt=['Sign the lease','Buy an espresso machine','Hire 2 baristas'];
+    for(let i=0;i<rowsTxt.length;i++){let row=td.rows[i];if(!row){const ad=card(td).querySelector('.addrow');await click(ad);await W(200);row=td.rows[td.rows.length-1]}
+      const rt=card(td).querySelector(`li[data-rid="${row.id}"] .rt`)||card(td).querySelectorAll('.rows .rt')[i];await to(rt);await tap();await typeEl(rt,rowsTxt[i],30);edit(td,()=>row.text=rowsTxt[i])}
+    rerenderCard(td.id);blur();await W(250);
+    await look(-40,-170,1200,880,1000);await say('','Plan the work on a kanban');
+    const kb=await fromDock(/Kanban|Канбан/,-30,320);
+    {const tt=card(kb).querySelector('input.ttl');if(tt){await to(tt);await tap();tt.focus();await typeEl(tt,'Opening plan');edit(kb,{title:'Opening plan'})}}
+    for(const t of['Hire 2 baristas','Design the menu','Order cups and beans']){const ad=card(kb).querySelectorAll('.kc')[0].querySelector('.addrow');await click(ad);await W(200);
+      const task=kb.cols[0].tasks[kb.cols[0].tasks.length-1];const rt=card(kb).querySelector(`.kt[data-tid="${task.id}"] .rt`);if(rt){await typeEl(rt,t,30)}edit(kb,()=>task.text=t)}
+    rerenderCard(kb.id);blur();await W(250);
+    await say('','Started on the menu — move it along');{const mt=kb.cols[0].tasks.find(t=>t.text==='Design the menu');
+      const nx=card(kb).querySelector(`.kt[data-tid="${mt.id}"] button[title="Next"],.kt[data-tid="${mt.id}"] button[title="Дальше"]`);await click(nx);sfx('copy');await W(650)}
+    await say('','Opening date and a progress meter, from the + menu');
+    const dl=await fromMore(/Deadline|Дедлайн/,800,320);
+    {const tt=card(dl).querySelector('input.ttl');if(tt){await to(tt);await tap();tt.focus();tt.value='';await typeEl(tt,'Grand opening');edit(dl,{title:'Grand opening'})}edit(dl,{date:new Date(Date.now()+30*864e5).toISOString().slice(0,10)});rerenderCard(dl.id);blur()}
+    const pr=await fromMore(/Progress|Прогресс/,800,580);
+    {const tt=card(pr).querySelector('input.ttl');if(tt){await to(tt);await tap();tt.focus();tt.value='';await typeEl(tt,'Ready to open');edit(pr,{title:'Ready to open'})}blur()}
+    await say('','Connect cards — Arrow tool');{const ab=dockBtn(/Arrow|Стрелка/);await click(ab);await kc('A')}
+    await rubber(td,pr,()=>addConn(td.id,pr.id,'arrow'));await rubber(kb,dl,()=>addConn(kb.id,dl.id,'arrow'));
+    {const sb=dockBtn(/Select|Выделение/);await click(sb)}
+    await say('','Tick a task once — the kanban copy moves to Done');
+    {const row=td.rows.find(r=>r.text==='Hire 2 baristas');const chk=card(td).querySelector(`li[data-rid="${row.id}"] input[type=checkbox]`);await click(chk);await W(500);
+      await to(card(kb).querySelectorAll('.kc')[2]);if(q.has('dbg')){const e=card(kb),cs=getComputedStyle(e);document.title='DBG '+e.className+' | '+JSON.stringify(e.dataset)+' | '+cs.backgroundColor+' | '+cs.filter+' | '+cs.backgroundImage.slice(0,60)+' | '+getComputedStyle(e.querySelector('.bd')).backgroundColor;await W(6000)}await idle(700);await to(card(pr));await idle(700)}
+    /* ---------- 03 VISUALIZE ---------- */
+    await look(-40,-170,1650,1000,1100,.85);await say('03 · VISUALIZE','Paste a reference picture');
+    await to([1250,40]);await kc('Ctrl','V');{const im=addItem({type:'image',src:'demo/dot-flower.png',ar:1,w:300,bare:true,noFocus:true,noSelect:true},1160,-60);sfx('add')}await idle(700);
+    await look(-60,740,1300,520,1100,.95);await say('','A mind map: Tab adds a branch');
+    {const db=dockBtn(/Shapes|Фигуры|diagram/i);await click(db);sfx('open');await W(420);const mi=menuItem(/mind map|майнд-карт/i);await to(mi);await tap();
+      const c=await newest(()=>mi.click());closePops();if(c){const tx=card(c).querySelector('.txt,[contenteditable]');if(tx){await to(tx);await tap();tx.textContent='';await typeEl(tx,'Grain',60,false)}edit(c,{text:'Grain'});rerenderCard(c.id);
+        for(const t of['Students','Slow mornings','Takeaway']){setSel([c.id]);await kc('Tab');const n=await newest(()=>mindChild(c,'child'));if(n){const tx=card(n).querySelector('.txt,[contenteditable]');if(tx){await to(tx);tx.textContent='';await typeEl(tx,t,32,false)}edit(n,{text:t});rerenderCard(n.id)}}
+        blur()}}
+    await say('','Charts count your tasks by themselves');
+    {const db=dockBtn(/Shapes|Фигуры|diagram/i);await click(db);sfx('open');await W(420);const mi=[...document.querySelectorAll('.pop button')].find(b=>/Donut|Кольц/i.test(b.textContent))||menuItem(/done \/ open|готово \/ открыто/i);
+      await to(mi);await tap();const ch=await newest(()=>mi.click());closePops();if(ch){await W(300);await move(ch,1180,760);await idle(800)}}
+    /* ---------- 04 DECIDE ---------- */
+    await look(-40,-170,1650,1000,1100,.85);await say('04 · DECIDE','Rate what matters — a tag hangs from the card');
+    await to(card(st[2]));await tap();setSel([st[2].id]);await W(380);
+    {const pb=ctxBtn(/Важность|Priority|Importance/i);if(pb){await click(pb);sfx('open');await W(420);const mi=menuItem(/Must have|Необходимо/);if(mi){await click(mi)}else setPrio([st[2]],'must')}else setPrio([st[2]],'must')}
+    blur();await move(st[2],st[2].x+30,st[2].y+8,380);await idle(700);
+    await to(card(st[1]));await tap();setSel([st[1].id]);await W(250);await kc('2');setPrio([st[1]],'should');blur();await idle(600);
+    await say('','Name the tags and pick their colour');
+    await to(card(st[2]));await tap();setSel([st[2].id]);await W(250);
+    {const pb=ctxBtn(/Важность|Priority|Importance/i);await click(pb);sfx('open');await W(420);const mi=menuItem(/Tags: names|Бирки: названия/);await click(mi);sfx('open');await W(450)}
+    {const w=wins.ptags;if(w){const inp=w.querySelector('.ptrow input');await to(inp);await tap();inp.select();await W(200);inp.value='';inp.dispatchEvent(new Event('input'));
+      for(const ch of'Priority'){inp.value+=ch;inp.dispatchEvent(new Event('input'));sfx('key');await W(R(45,90))}
+      const bl=w.querySelectorAll('.ptrow .ptsw button')[3];await click(bl);await W(700);const x=w.querySelector('.win-h .cb');await click(x)}}
+    blur();await to(card(st[2]));await idle(700);
+    await say('','Pins and a rope, like an investigation wall');{const pb=dockBtn(/Pin|Пин/);await click(pb);await kc('I')}
+    const pins=[];for(const s of[st[0],st[2]]){const el=card(s);await to(el.querySelector('.hd')||el);await tap();const p=addItem({type:'pin',x:s.x+100,y:s.y+12,on:s.id,dx:100,dy:12,color:'#e2561d',noFocus:true,noSelect:true},s.x+100,s.y+12);sfx('tool');pins.push(p);await W(250)}
+    await rubber(pins[0],pins[1],()=>addConn(pins[0].id,pins[1].id,'rope','#e2561d'));{const sb=dockBtn(/Select|Выделение/);await click(sb)}await idle(600);
+    /* ---------- 05 TEAM ---------- */
+    await say('05 · TEAM','Discuss a card and vote');await to(card(st[2]));await tap();setSel([st[2].id]);await W(350);
+    {const cb=ctxBtn(/Обсудить|Discuss/);if(cb){await click(cb);sfx('open');await W(500);const ta=wins.comments?.querySelector('textarea');if(ta){await to(ta);await tap();await typeEl(ta,'Can we fit the machine in 40k?',34);await kc('Enter');ta.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));sfx('ok');await idle(900)}
+      const x=wins.comments?.querySelector('.win-h .cb');if(x)await click(x)}
+      setSel([st[2].id]);await W(300);const vb=ctxBtn(/Голосовать|Vote/);if(vb){await click(vb);sfx('check');await W(600)}}
+    blur();
+    await say('','Search every board — Ctrl+K');await kc('Ctrl','K');openSearch();sfx('dlg');await W(350);{const qi=T('#q');await to(qi);await typeEl(qi,'barista',70,false);await idle(1000);T('#search').close();sfx('dlgx')}
+    /* ---------- 06 TERMINAL ---------- */
+    await say('06 · TERMINAL','The terminal drives the board');await kc('`');openCli();sfx('open');await W(350);
+    await cliType('find barista');await idle(700);
+    await cliType('new sticky Loyalty card: every 10th coffee free');await W(500);
+    {const loy=Object.values(board().items).find(i=>i.type==='sticky'&&/Loyalty/.test(i.text||''));if(loy){T('#cli').hidden=true;await move(loy,1200,340);openCli();await W(200);await cliType('prio '+noOf(loy)+' must');await idle(600)}}
+    await cliType('go '+noOf(td));await idle(700);
+    await cliType('done '+noOf(td));await idle(1100);
+    await cliType('stats');await idle(1400);
+    T('#cli').hidden=true;sfx('close');blur();
+    /* ---------- outro ---------- */
+    await say('07 · DONE','The whole plan on one board');{const mm=T('#mmBtn');if(mm)await click(mm)}
+    await to([innerWidth*.8,innerHeight*.8]);await look(-80,-200,1700,1520,1700,.9);await idle(2000);
+    await say('','Make your own — naito33.github.io/partitura',2600);await say('');await W(400)}catch(e){console.warn('tour',e);document.title='TOUR-ERROR '+e.message}
   if(rec){music?.stop();await W(1400);rec.stop();await W(800);const blob=new Blob(chunks,{type:'video/webm'});try{await fetch('http://localhost:8766/upload',{method:'POST',body:blob});document.title='REC-DONE '+blob.size}catch(e){document.title='REC-UPLOAD-ERROR '+e.message}return}
   location.reload()}
 /* original background loop: soft lo-fi groove, generated on the fly (no samples) */
