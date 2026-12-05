@@ -3,6 +3,32 @@
 (()=>{
 const q=new URLSearchParams(location.search);
 const TOUR=q.has('tour');
+/* --- virtual time for frame-by-frame rendering (?vt): the page's clock only moves when the renderer says so --- */
+if(q.has('vt')){
+  const rST=window.setTimeout.bind(window),rCT=window.clearTimeout.bind(window),rNow=performance.now.bind(performance),rDateNow=Date.now;
+  const base=rDateNow();let vnow=0,seq=0;const timers=new Map();let rafs=[];let rafId=0;
+  const VT=window.__vt={get now(){return vnow},done:false,log:[],music:null,frames:0};
+  performance.now=()=>vnow;Date.now=()=>base+vnow;
+  {const RD=Date;window.Date=class extends RD{constructor(...a){if(a.length)super(...a);else super(base+vnow)}static now(){return base+vnow}};}
+  window.setTimeout=(fn,ms=0,...args)=>{const id=++seq;timers.set(id,{t:vnow+Math.max(0,+ms||0),fn,args,iv:0,o:seq});return id};
+  window.setInterval=(fn,ms=0,...args)=>{const id=++seq;const iv=Math.max(1,+ms||0);timers.set(id,{t:vnow+iv,fn,args,iv,o:seq});return id};
+  window.clearTimeout=window.clearInterval=id=>{timers.delete(id)};
+  window.requestAnimationFrame=fn=>{const id=++rafId;rafs.push({id,fn});return id};
+  window.cancelAnimationFrame=id=>{rafs=rafs.filter(r=>r.id!==id)};
+  window.requestIdleCallback=fn=>window.setTimeout(()=>fn({didTimeout:false,timeRemaining:()=>10}),1);
+  const mc=new MessageChannel();const mq=[];mc.port1.onmessage=()=>mq.shift()?.();const flush=()=>new Promise(r=>{mq.push(r);mc.port2.postMessage(0)});
+  const runFn=f=>{try{typeof f.fn==='function'?f.fn(...f.args):0}catch(e){console.warn('vt timer',e)}};
+  /* advance the clock by dt ms: fire due timers in order, then one animation frame, then sync CSS animations */
+  VT.step=async dt=>{const target=vnow+dt;
+    for(let guard=0;guard<5000;guard++){let next=null;for(const[id,t]of timers)if(t.t<=target&&(!next||t.t<next[1].t||(t.t===next[1].t&&t.o<next[1].o)))next=[id,t];
+      if(!next)break;const[id,t]=next;vnow=Math.max(vnow,t.t);if(t.iv){t.t+=t.iv;t.o=++seq}else timers.delete(id);runFn(t);await flush()}
+    vnow=target;const list=rafs;rafs=[];for(const r of list){try{r.fn(vnow)}catch(e){console.warn('vt raf',e)}}await flush();
+    for(const a of document.getAnimations()){try{if(a.animationName==='vtKeep')continue;if(a._v0===undefined){a._v0=vnow-(a.currentTime||0);a.pause()}a.currentTime=Math.max(0,vnow-a._v0)}catch{}}
+    await flush();VT.frames++;return VT.done};
+  /* an invisible 1px element that animates for real keeps the compositor producing frames, so screenshots never wait */
+  const keep=()=>{const st=document.createElement('style');st.textContent='@keyframes vtKeep{from{opacity:.011}to{opacity:.012}}#vtk{position:fixed;left:0;top:0;width:1px;height:1px;background:#000;animation:vtKeep .1s linear infinite alternate;pointer-events:none;z-index:2147483647}';document.head.append(st);const d=document.createElement('div');d.id='vtk';document.body.append(d)};
+  if(document.body)keep();else document.addEventListener('DOMContentLoaded',keep);
+}
 if(TOUR&&q.has('hold'))try{sessionStorage.booted='1'}catch{}
 if(TOUR&&q.has('lt')){window._lt=[];try{new PerformanceObserver(l=>l.getEntries().forEach(e=>_lt.push([e.startTime|0,e.duration|0,(e.attribution?.[0]?.containerSrc||'')]))).observe({type:'longtask',buffered:true})}catch{}}
 if(q.has('demo')&&!TOUR)sessionStorage.partituraDemo='1';
@@ -176,6 +202,7 @@ addEventListener('message',e=>{if(e.origin!==location.origin)return;const d=e.da
   try{if(tourSound&&tourSeen){sfxInit();if(sfxCtx.state==='suspended')sfxCtx.resume()}else if(typeof sfxCtx!=='undefined'&&sfxCtx&&sfxCtx.state==='running')sfxCtx.suspend()}catch{}});
 async function runTour(){const W=ms=>new Promise(r=>setTimeout(r,ms));const R=(a,b)=>a+Math.random()*(b-a);
   HTMLDialogElement.prototype.showModal=function(){this.show()};
+  const VTM=q.has('vt');if(VTM){const V=window.__vt;tourSound=true;tone=function(...a){V.log.push(['t',V.now,a])};swoosh=function(...a){V.log.push(['s',V.now,a])};V.music={start:V.now}}
   const INREC=q.has('inrec');const REC=q.has('rec')||INREC;let rec=null,chunks=[],music=null;
   if(REC)tourSound=true;
   {const _s=sfx;sfx=function(k){if(!tourSound||!tourSeen||document.hidden)return;if(k==='type')k='key';return _s(k)}}
@@ -203,15 +230,16 @@ async function runTour(){const W=ms=>new Promise(r=>setTimeout(r,ms));const R=(a
   const chap=t=>{chapEl.classList.remove('on');setTimeout(()=>{chapEl.textContent=t;chapEl.classList.add('on')},180)};
   let callUntil=0;const untell=async()=>{const d=callUntil-performance.now();if(d>0)await W(d);callUntil=0;callEl.classList.remove('on');lead.classList.remove('on')};
   /* callout next to the object: text box + leader line + dot on the object */
-  const tell=async(t,text,o={})=>{await untell();if(t&&!o.noMove){await to(t);await W(150)}await W(120);let x,y;if(t instanceof Element){const r=t.getBoundingClientRect();x=r.left+r.width*(o.fx??.5);y=r.top+r.height*(o.fy??.12)}else if(t)[x,y]=scr(t[0],t[1]);else{x=innerWidth/2;y=innerHeight/2}
+  const tell=async(t,text,o={})=>{await untell();if(t&&!o.noMove)await to(t);let x,y;if(t instanceof Element){const r=t.getBoundingClientRect();x=r.left+r.width*(o.fx??.5);y=r.top+r.height*(o.fy??.12)}else if(t)[x,y]=scr(t[0],t[1]);else{x=innerWidth/2;y=innerHeight/2}
     callEl.querySelector('span').textContent=text;const bw=callEl.offsetWidth,bh=callEl.offsetHeight;const V=innerWidth,H=innerHeight;
     const cands=[[x+(o.dx??70),y-(o.dy??110)-bh],[x-(o.dx??70)-bw,y-(o.dy??110)-bh],[x+(o.dx??70),y+(o.dy??90)],[x-(o.dx??70)-bw,y+(o.dy??90)]];
     const ok=([bx,by])=>bx>18&&by>70&&bx+bw<V-18&&by+bh<H-120;let [bx,by]=cands.find(ok)||cands[0];bx=Math.max(18,Math.min(V-bw-18,bx));by=Math.max(70,Math.min(H-bh-120,by));
     callEl.style.left=bx+'px';callEl.style.top=by+'px';const ax=x<bx?bx:x>bx+bw?bx+bw:bx+bw/2,ay=y<by?by:by+bh;
     const ln=lead.querySelector('line');ln.setAttribute('x1',ax);ln.setAttribute('y1',ay);ln.setAttribute('x2',x);ln.setAttribute('y2',y);const L=Math.hypot(x-ax,y-ay);ln.style.strokeDasharray=L;ln.style.strokeDashoffset=L;
     for(const c of lead.querySelectorAll('circle')){c.setAttribute('cx',x);c.setAttribute('cy',y)}
-    lead.classList.add('on');requestAnimationFrame(()=>{ln.style.strokeDashoffset=0});const sp=callEl.querySelector('span');sp.textContent='';sp.style.minWidth=(bw-32)+'px';sp.style.minHeight=(bh-24)+'px';await W(160);callEl.classList.add('on');
-    for(const c of text){sp.textContent+=c;await W(c===' '?14:24)}callUntil=performance.now()+Math.max(1600,text.length*60);if(o.hold)await W(o.hold)};
+    lead.classList.add('on');requestAnimationFrame(()=>{ln.style.strokeDashoffset=0});const sp=callEl.querySelector('span');sp.textContent='';sp.style.minWidth=(bw-32)+'px';sp.style.minHeight=(bh-24)+'px';callUntil=performance.now()+160+text.length*22+Math.max(1600,text.length*60);const my=++tell.n;
+    /* the text types itself while the cursor keeps working */
+    (async()=>{await W(160);if(my!==tell.n)return;callEl.classList.add('on');for(const c of text){if(my!==tell.n)return;sp.textContent+=c;await W(c===' '?14:24)}})();if(o.hold)await W(o.hold)};tell.n=0;
   const kc=async(...k)=>{keys.innerHTML=k.map(x=>`<kbd>${x}</kbd>`).join('<b>+</b>');keys.classList.add('on');sfx('key');clearTimeout(kc.t);kc.t=setTimeout(()=>keys.classList.remove('on'),1100);await W(260)};
   let cx=innerWidth*.6,cy=innerHeight*.72;const setC=(x,y)=>{cx=x;cy=y;cur_.style.transform=`translate(${x}px,${y}px)`};setC(cx,cy);
   const vr=()=>vp.getBoundingClientRect();const scr=(wx,wy)=>{const r=vr();return[r.left+view.x+wx*view.s,r.top+view.y+wy*view.s]};
@@ -378,6 +406,7 @@ async function runTour(){const W=ms=>new Promise(r=>setTimeout(r,ms));const R=(a
     chap('07 · DONE');{const mm=T('#mmBtn');if(mm){await tell(mm,'Minimap for big boards',{fy:.5});await click(mm)}}
     await to([innerWidth*.8,innerHeight*.8]);await look(-80,-220,1760,1600,1700,.9);await idle(1800);
     const end=mkEl('tourEnd','<b>Make your own board</b><span>naito33.github.io/partitura</span>');requestAnimationFrame(()=>end.classList.add('on'));await W(3000)}catch(e){console.warn('tour',e);document.title='TOUR-ERROR '+e.message;if(INREC)window.parent.postMessage('tour-error:'+e.message+' @ '+(e.stack||'').split(String.fromCharCode(10))[1],'*')}
+  if(VTM){window.__vt.music.stop=window.__vt.now;await W(1600);window.__vt.done=true;return}
   if(INREC){music?.stop();await W(1400);window.parent.postMessage('tour-done','*');return}
   if(rec){music?.stop();await W(1400);rec.stop();await W(800);const blob=new Blob(chunks,{type:'video/webm'});try{await fetch('http://localhost:8766/upload',{method:'POST',body:blob});document.title='REC-DONE '+blob.size}catch(e){document.title='REC-UPLOAD-ERROR '+e.message}return}
   location.reload()}
@@ -427,6 +456,7 @@ function startMusic(a){const out=a.createGain();out.gain.value=0;out.connect(a.d
   const iv=setInterval(tick,60);tick();
   return{stop(){const t=a.currentTime;out.gain.cancelScheduledValues(t);out.gain.setValueAtTime(out.gain.value,t);out.gain.linearRampToValueAtTime(0,t+1.2);setTimeout(()=>{on=false;clearInterval(iv)},1400)}}}
 
+window.startMusic=startMusic;
 /* --- sample boards --- */
 window.demoSeed=function(){if(TOUR){const g=createBoard('Grain — coffee shop','empty');localStorage.cur=g.id;localStorage.demoArtDone='1';return g}const iso=d=>new Date(Date.now()+d*864e5).toISOString().slice(0,10),U=()=>uid();
   const T=(text,o={})=>({id:U(),text,...o});
