@@ -138,7 +138,7 @@ window.demoInit=function(){
   bar.innerHTML='<b>Live demo</b><span>Everything you do stays in this browser</span><a href="project/" target="_blank" rel="noopener">About the project ↗</a><button type="button">Reset demo</button>';
   bar.querySelector('button').onclick=()=>{if(!confirm('Reset the demo to its starting boards?'))return;const k=[];for(let i=0;i<real.length;i++){const x=real.key(i);if(x?.startsWith(P))k.push(x)}k.forEach(x=>real.removeItem(x));
     const r=indexedDB.deleteDatabase('boards-app-demo');r.onsuccess=r.onerror=r.onblocked=()=>location.replace(location.pathname+'?demo')};
-  if(!TOUR)document.body.append(bar);else{document.documentElement.classList.add('demo-shot','demo-tour');setTimeout(runTour,1800)}
+  if(!TOUR)document.body.append(bar);else{document.documentElement.classList.add('demo-shot','demo-tour');{const _s=sfx;sfx=function(k){if(!tourSound||!tourSeen||document.hidden)return;return _s(k)}}setTimeout(runTour,1800)}
   /* settings: hide GitHub sync, teamwork and invites — not available in the demo */
   const s=document.getElementById('settings');if(s){let hide=false;for(const el of[...s.querySelectorAll(':scope > *, :scope form > *')]){const t=el.textContent||'';
       if(el.tagName==='H4'&&/Синхронизация|GitHub/.test(t))hide=true;else if(el.tagName==='H4'&&/ИИ-помощник/.test(t))hide=false;else if(el.tagName==='H4'&&/Работа в команде/.test(t))hide=true;
@@ -159,29 +159,80 @@ addEventListener('message',e=>{if(e.origin!==location.origin)return;const d=e.da
 async function runTour(){const W=ms=>new Promise(r=>setTimeout(r,ms));
   {const _s=sfx;sfx=function(k){if(!tourSound||!tourSeen||document.hidden)return;return _s(k)}}
   parent?.postMessage({tourReady:true},location.origin);
+  const REC=q.has('rec');let rec=null,chunks=[];
+  if(REC){try{const st=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:30,width:1920,height:1080},audio:false,preferCurrentTab:true,selfBrowserSurface:'include'});
+    rec=new MediaRecorder(st,{mimeType:MediaRecorder.isTypeSupported('video/webm;codecs=vp9')?'video/webm;codecs=vp9':'video/webm',videoBitsPerSecond:4.5e6});rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);rec.start(1000);await W(600)}catch(e){document.title='REC-ERROR '+e.message;return}}
   const cur_=document.createElement('div');cur_.id='tourCur';cur_.innerHTML='<svg width="26" height="30" viewBox="0 0 18 20"><path d="M2 2l13 6.5-6 1.5-2.5 6z" fill="#e2561d" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>';document.body.append(cur_);
-  const cap=document.createElement('div');cap.id='tourCap';document.body.append(cap);
-  let cx=innerWidth*.5,cy=innerHeight*.6;const place=(x,y)=>{cx=x;cy=y;cur_.style.transform=`translate(${x}px,${y}px)`};place(cx,cy);
-  const to=async(el,dx=.5,dy=.5,ms=900)=>{if(!el)return;const r=el.getBoundingClientRect();cur_.style.transition=`transform ${ms}ms cubic-bezier(.4,.0,.2,1)`;place(r.left+r.width*dx,r.top+r.height*dy);await W(ms+80)};
-  const tap=async()=>{cur_.classList.add('tap');sfx('tick');await W(160);cur_.classList.remove('tap')};
-  const say=t=>{cap.textContent=t;cap.classList.toggle('on',!!t)};
-  const B=t=>Object.values(boards).find(b=>b.title===t);const go=async t=>{sfx('board');openBoard(B(t).id);await W(500);fitView(true,true);await W(900)};
+  const cap=document.createElement('div');cap.id='tourCap';cap.innerHTML='<i></i><span></span>';document.body.append(cap);
+  let step=0;const say=async(t,hold=0)=>{if(!t){cap.classList.remove('on');return}cap.classList.remove('on');await W(220);step++;cap.querySelector('i').textContent=String(step).padStart(2,'0');cap.querySelector('span').textContent=t;cap.classList.add('on');if(hold)await W(hold)};
+  const place_=(x,y,ms=0)=>{cur_.style.transition=ms?`transform ${ms}ms cubic-bezier(.45,.05,.25,1)`:'none';cur_.style.transform=`translate(${x}px,${y}px)`};
+  place_(innerWidth*.55,innerHeight*.7);
+  const vr=()=>vp.getBoundingClientRect();const scr=(wx,wy)=>{const r=vr();return[r.left+view.x+wx*view.s,r.top+view.y+wy*view.s]};
+  const to=async(t,ms=850)=>{let x,y;if(t instanceof Element){const r=t.getBoundingClientRect();x=r.left+r.width*.5;y=r.top+r.height*.55}else[x,y]=scr(t[0],t[1]);place_(x,y,ms);await W(ms+60)};
+  const tap=async()=>{cur_.classList.add('tap');sfx('tick');await W(170);cur_.classList.remove('tap');await W(120)};
+  const dockBtn=re=>[...document.querySelectorAll('#dock button')].find(b=>re.test(b.dataset.tip||b.title||''));
+  const look=async(x,y,w,h,ms=1300)=>{const V=vr(),pad=90;const s=Math.min(1.1,Math.min((V.width-pad*2)/w,(V.height-pad*2-90)/h));const t={s,x:V.width/2-(x+w/2)*s,y:V.height/2+35-(y+h/2)*s},f={...view},t0=performance.now();
+    await new Promise(res=>{const st=n=>{const k=Math.min(1,(n-t0)/ms),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;view={x:f.x+(t.x-f.x)*e,y:f.y+(t.y-f.y)*e,s:f.s+(t.s-f.s)*e};applyView();if(k<1)requestAnimationFrame(st);else res()};requestAnimationFrame(st)})};
+  const typeEl=async(el,text,ms=58)=>{if(!el)return;const inp=el.matches('input,textarea');for(const ch of text){if(inp)el.value+=ch;else el.textContent+=ch;sfx('type');await W(ms+(ch===' '?40:0))}};
+  const card=it=>elOf(it.id);const T=sel=>document.querySelector(sel);
+  const iso=d=>new Date(Date.now()+d*864e5).toISOString().slice(0,10);
+  const move=async(it,x,y,ms=900)=>{const el=card(it);await to(el.querySelector('.hd')||el,700);await tap();const x0=it.x,y0=it.y,t0=performance.now();document.body.classList.add('dragging');
+    await new Promise(res=>{const f=n=>{const k=Math.min(1,(n-t0)/ms),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;it.x=Math.round(x0+(x-x0)*e);it.y=Math.round(y0+(y-y0)*e);place(el,it);
+      const r=(el.querySelector('.hd')||el).getBoundingClientRect();place_(r.left+r.width*.5,r.top+r.height*.55);drawLinks();if(k<1)requestAnimationFrame(f);else res()};requestAnimationFrame(f)});
+    document.body.classList.remove('dragging');edit(it,{x:it.x,y:it.y})};
   try{
-    await go('Product launch');
-    const b=board(),td=Object.values(b.items).find(i=>i.type==='todo'),kb=Object.values(b.items).find(i=>i.type==='kanban');
-    say('Tick a task in the checklist…');const row=elOf(td.id)?.querySelector('li[data-rid] input[type=checkbox]');await to(row);await tap();row.click();await W(500);
-    say('…and the kanban card with the same name moves to Done');await to(elOf(kb.id)?.querySelectorAll('.kc')[2],.5,.35,800);await W(1600);
-    say('Move a task forward');const nxt=elOf(kb.id)?.querySelector('.kc .kt button[title="Next"],.kc .kt button[title="Дальше"]');await to(nxt);await tap();nxt?.click();await W(1400);
-    say('Every card has a number — the terminal speaks it');openCli();await W(300);const inp=document.querySelector('#cli input');
-    for(const ch of'cards'){inp.value+=ch;sfx('type');await W(110)}await W(250);sfx('enter');cliRun(inp.value);inp.value='';await W(2600);document.getElementById('cli').hidden=true;
-    say('Zones, priorities and the ACCEPTED stamp');await go('Triage');await W(2200);
-    say('Mind maps and flowcharts');await go('Ideas map');await W(2200);
-    say('Timeline, charts and live embeds');await go('Timeline');await W(2600);
-    say('Pins and ropes for research');await go('Research');await W(2200);
-    say('');await W(400)}catch(e){console.warn('tour',e)}
+    const b=board();view.s=1;view.x=vr().width/2-380;view.y=230;applyView();
+    await say('A new project: opening a small coffee shop called Grain',2600);
+    /* 1. title */
+    await say('Give the board a title');const hd=addItem({type:'heading',text:'',w:560,noFocus:true,noSelect:true},0,-120);await W(300);
+    await to(card(hd).querySelector('.txt')||card(hd));await tap();await typeEl(card(hd).querySelector('.txt'),'Grain — coffee shop');edit(hd,{text:'Grain — coffee shop'});await W(700);
+    /* 2. stickies */
+    await say('Dump the first ideas on stickies');const sb=dockBtn(/Sticky|Стикер/);
+    const ideas=[['Near the campus',0,10,1],['Six drinks, no food',240,30,3],['Budget: 40k',560,240,2]];const st=[];
+    for(const[t,x,y,c]of ideas){await to(sb,650);await tap();const it=addItem({type:'sticky',text:'',c,w:210,noFocus:true,noSelect:true},x,y);st.push(it);await W(350);
+      const tx=card(it).querySelector('.txt');await to(tx,600);await typeEl(tx,t);edit(it,{text:t});await W(500)}
+    await W(600);
+    /* 3. section */
+    await say('Group them into a section and drag the stray one in');const fr=addItem({type:'frame',title:'',w:740,h:250,noFocus:true,noSelect:true},-30,-50);await W(400);
+    const ti=card(fr).querySelector('.ttl');await to(ti);await tap();await typeEl(ti,'Ideas',90);edit(fr,{title:'Ideas'});ti.dispatchEvent(new Event('input'));await W(500);
+    await move(st[2],480,20,1100);await W(900);
+    /* 4. checklist */
+    await look(-40,-140,1140,440);await say('Turn ideas into a checklist');const cb=dockBtn(/Checklist|Чек-лист/);await to(cb,700);await tap();
+    const td=addItem({type:'todo',title:'',rows:[],w:300,noFocus:true,noSelect:true},760,-50);await W(400);
+    const tt=card(td).querySelector('input.ttl');await to(tt);await typeEl(tt,'Before opening');edit(td,{title:'Before opening'});
+    for(const r of['Sign the lease','Buy an espresso machine','Hire 2 baristas','Soft opening']){const row={id:uid(),text:'',done:false};edit(td,()=>td.rows.push(row));rerenderCard(td.id);await W(250);
+      const rt=card(td).querySelector(`li[data-rid="${row.id}"] .rt`);await to(rt,450);await typeEl(rt,r,46);edit(td,()=>row.text=r);await W(250)}
+    rerenderCard(td.id);await W(900);
+    /* 5. kanban */
+    await look(-40,-140,1140,820);await say('Plan the work on a kanban');const kbtn=dockBtn(/Kanban|Канбан/);await to(kbtn,700);await tap();
+    const kb=addItem({type:'kanban',title:'Opening plan',w:720,cols:[{id:uid(),title:'To do',tasks:[]},{id:uid(),title:'In progress',tasks:[]},{id:uid(),title:'Done',tasks:[]}],noFocus:true,noSelect:true},-30,300);await W(500);
+    for(const t of['Hire 2 baristas','Design the menu','Order cups and beans']){const task={id:uid(),text:''};edit(kb,()=>kb.cols[0].tasks.push(task));rerenderCard(kb.id);await W(250);
+      const rt=card(kb).querySelector(`.kt[data-tid="${task.id}"] .rt`);await to(rt,450);await typeEl(rt,t,46);edit(kb,()=>task.text=t);await W(250)}
+    rerenderCard(kb.id);await W(700);
+    await say('Started on the menu — move it to In progress');const mt=kb.cols[0].tasks.find(t=>t.text==='Design the menu');
+    const nx=card(kb).querySelector(`.kt[data-tid="${mt.id}"] button[title="Next"],.kt[data-tid="${mt.id}"] button[title="Дальше"]`);await to(nx);await tap();nx?.click();await W(1600);
+    /* 6. deadline + progress */
+    await say('Add the opening date and a live progress meter');const dl=addItem({type:'deadline',title:'Grand opening',date:iso(30),w:300,noFocus:true,noSelect:true},760,300);await to(card(dl));await W(900);
+    const pr=addItem({type:'progress',title:'Ready to open',mode:'all',w:300,noFocus:true,noSelect:true},760,560);await to(card(pr));await W(1100);
+    addConn(td.id,pr.id,'arrow');await W(900);
+    /* 7. priorities */
+    await look(-40,-140,1140,1000);await say('Mark what matters: select a card, press 1 or 2');
+    await to(card(st[2]));await tap();setSel([st[2].id]);await W(400);setPrio([st[2]],'must');setSel([]);await W(1700);
+    await to(card(st[1]));await tap();setSel([st[1].id]);await W(400);setPrio([st[1]],'should');setSel([]);await W(1700);
+    /* 8. linked tasks */
+    await say('Tick a task once — the same task on the kanban moves to Done');const row=td.rows.find(r=>r.text==='Hire 2 baristas');
+    const chk=card(td).querySelector(`li[data-rid="${row.id}"] input[type=checkbox]`);await to(chk);await tap();chk.click();await W(900);
+    await to(card(kb).querySelectorAll('.kc')[2],900);await W(1600);await to(card(pr));await W(1500);
+    /* 9. terminal */
+    await say('Every card has a number — the terminal speaks it');openCli();await W(400);const inp=T('#cli input');
+    for(const ch of'cards'){inp.value+=ch;sfx('type');await W(120)}await W(300);sfx('enter');cliRun(inp.value);inp.value='';await W(3400);T('#cli').hidden=true;
+    /* 10. the whole board */
+    await say('The whole plan on one board');await look(-40,-160,1140,1040,1600);place_(innerWidth*.82,innerHeight*.86,900);await W(3200);
+    await say('Try it yourself — naito33.github.io/partitura',3200);await say('');await W(600)}catch(e){console.warn('tour',e);document.title='TOUR-ERROR '+e.message}
+  if(rec){rec.stop();await W(800);const blob=new Blob(chunks,{type:'video/webm'});try{await fetch('http://localhost:8766/upload',{method:'POST',body:blob});document.title='REC-DONE '+blob.size}catch(e){document.title='REC-UPLOAD-ERROR '+e.message}return}
   location.reload()}
 /* --- sample boards --- */
-window.demoSeed=function(){const iso=d=>new Date(Date.now()+d*864e5).toISOString().slice(0,10),U=()=>uid();
+window.demoSeed=function(){if(TOUR){const g=createBoard('Grain — coffee shop','empty');localStorage.cur=g.id;localStorage.demoArtDone='1';return g}const iso=d=>new Date(Date.now()+d*864e5).toISOString().slice(0,10),U=()=>uid();
   const T=(text,o={})=>({id:U(),text,...o});
   const k1=U(),todo=U(),note=U(),s1=U(),s2=U(),s3=U(),fr=U(),hd=U(),prog=U(),dl=U(),pal=U(),pa=U(),pb=U(),c1=U(),c2=U();
   TEMPLATES.demoMain={make:()=>[
@@ -252,8 +303,8 @@ window.demoSeed=function(){const iso=d=>new Date(Date.now()+d*864e5).toISOString
     {type:'heading',x:0,y:-110,text:'Triage',w:520},
     {type:'frame',x:0,y:0,w:400,h:560,title:'Inbox',c:3,inbox:true},{type:'frame',x:440,y:0,w:400,h:560,title:'Must have',c:2,prio:'must'},
     {type:'frame',x:880,y:0,w:400,h:560,title:'Less important',c:1,prio:'should'},{type:'frame',x:1320,y:0,w:400,h:560,title:'Not needed',c:0,prio:'nope'},
-    {type:'sticky',x:30,y:80,w:200,text:'Dark mode for exports',c:5},{type:'note',x:30,y:290,w:330,html:'<b>How it works</b><br>Drag a card into a zone, or select it and press 1, 2 or 3. Each priority gets its own color mark and label.'},
-    {type:'sticky',x:470,y:80,w:200,text:'Fix sync on slow networks',c:2,prio:'must'},{type:'todo',x:470,y:300,w:330,title:'Security review',prio:'must',rows:[{id:U(),text:'Token scopes',done:true},{id:U(),text:'Access rights',done:true},{id:U(),text:'Encrypted signalling',done:true}]},
+    {type:'sticky',x:30,y:80,w:200,text:'Dark mode for exports',c:5},{type:'note',x:30,y:290,w:330,html:'<b>How it works</b><br>Drag a card into a zone, or select it and press 1, 2 or 3. Each priority hangs a tag under the card.'},
+    {type:'sticky',x:470,y:80,w:200,text:'Fix sync on slow networks',c:2,prio:'must'},{type:'todo',x:470,y:330,w:330,title:'Security review',prio:'must',rows:[{id:U(),text:'Token scopes',done:true},{id:U(),text:'Access rights',done:true},{id:U(),text:'Encrypted signalling',done:true}]},
     {type:'sticky',x:910,y:80,w:200,text:'Keyboard shortcuts cheat sheet',c:1,prio:'should'},{type:'sticky',x:1130,y:120,w:130,text:'Emoji reactions',c:5,prio:'should'},
     {type:'sticky',x:1350,y:80,w:200,text:'Third color theme',c:6,prio:'nope'}]};
   for(const[t,k]of[['Timeline','demoPlan'],['Ideas map','demoMap'],['Triage','demoTriage']]){const x=createBoard(t,k);x.parent=main.id;x.parentAt=now();touch(x)}

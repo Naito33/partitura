@@ -1351,7 +1351,7 @@ function skDraw(t){const x=skCv.getContext('2d'),W=skW,H=skHh,st=W<700?9:11,sc=1
     const s=.5+1.45*lv;if(cont&&h>.68){hot.push(i,j,s+.3);continue}buckets[Math.min(SKB-1,a*SKB/.72|0)].push(i,j,s)}
   for(let b=0;b<SKB;b++){const L=buckets[b];if(!L.length)continue;x.fillStyle=`rgba(214,209,198,${((b+.5)*.72/SKB).toFixed(3)})`;x.beginPath();for(let k=0;k<L.length;k+=3){x.moveTo(L[k]+L[k+2],L[k+1]);x.arc(L[k],L[k+1],L[k+2],0,6.2832)}x.fill()}
   if(hot.length){x.fillStyle=`rgba(${window.cnHot||'226,86,29'},.62)`;x.beginPath();for(let k=0;k<hot.length;k+=3){x.moveTo(hot[k]+hot[k+2],hot[k+1]);x.arc(hot[k],hot[k+1],hot[k+2],0,6.2832)}x.fill()}}
-function skLoop(now){skRaf=0;if(!skOn()||document.hidden)return;if(now-skLast>=66){skLast=now;skDraw((now-skT0)/1000)}if(!skStill.matches)skRaf=requestAnimationFrame(skLoop)}
+function skLoop(now){skRaf=0;if(!skOn()||document.hidden)return;if(now-skLast>=100){skLast=now;skDraw((now-skT0)/1000)}if(!skStill.matches)skRaf=requestAnimationFrame(skLoop)}
 function skApply(){if(!skOn()){cancelAnimationFrame(skRaf);skRaf=0;return}skConcrete();if(!skFA){skFA=skField(11,5);skFB=skField(503,4)}skSize();skLast=0;
   if(skStill.matches)skDraw(0);else if(!skRaf)skRaf=requestAnimationFrame(skLoop)}
 {const _sg=setGlass;setGlass=function(k,q){_sg(k,q);skApply()}}
@@ -1780,6 +1780,32 @@ if(window.DEMO)window.demoInit();
 /* v53: диаграммы и таймлайн — в палитре «Бетона»; зона «Разобрать» помечается */
 PAL.splice(0,PAL.length,'#e2561d','#7f93a3','#d9a441','#8c9a86','#b4554b','#c9c6be','#9a8f84','#5f6b73');G_OK='#8c9a86';G_BAD='#b4554b';
 {const _ct=cnTag;cnTag=function(el){_ct(el);const it=board()?.items?.[el.dataset?.id];if(it?.type==='frame'){if(it.inbox)el.dataset.prio='inbox';else if(!it.prio)delete el.dataset.prio}}}
+
+/* ================= v54: бирка важности снизу карточки — висит на нитке и качается ================= */
+const PT_TXT={must:'Необходимо',should:'Менее важно',nope:'Не нужно'};
+const ptTags=new Set();let ptRaf=0,ptLast=0;
+function ptEnsure(el){const p=el.dataset.prio;let t=el.querySelector(':scope>.ptag');
+  if(!p||!PT_TXT[p]||el.classList.contains('t-frame')||el.classList.contains('bare')||!skOn()){if(t){ptTags.delete(t);t.remove()}return}
+  if(!t){t=h('div',{className:'ptag'},h('i',{className:'pstr'}),h('b',{className:'plbl'}));el.append(t);const x=skHash((el.dataset.id||'')+'p');
+    Object.assign(t,{_a:.35*((x%2)?1:-1),_w:0,_px:null,_pv:0,_card:el});t.style.left=(18+(x>>>3)%30)+'px'}
+  if(t.dataset.p!==p){t.dataset.p=p;t.querySelector('.plbl').textContent=PT_TXT[p];if(Math.abs(t._a)<.05)t._w+=.9*((Math.random()<.5)?1:-1)}
+  ptTags.add(t);ptKick()}
+function ptKick(){if(!ptRaf)ptRaf=requestAnimationFrame(ptStep)}
+function ptStep(now){ptRaf=0;const dt=Math.min(.05,ptLast?(now-ptLast)/1000:.016);ptLast=now;let live=false;
+  for(const t of ptTags){if(!t.isConnected){ptTags.delete(t);continue}const c=t._card;const x=c.offsetLeft+c.offsetWidth*0+(parseFloat(c.style.left)||0)*0;
+    const px=t._px??x;const v=(x-px)/dt;const a=(v-(t._pv||0))/dt;t._px=x;t._pv=v;
+    /* маятник: θ'' = −(g/L)·sinθ − c·θ' − (a/L)·cosθ */
+    const acc=-38*Math.sin(t._a)-2.6*t._w-Math.max(-4000,Math.min(4000,a))*.0045*Math.cos(t._a);t._w+=acc*dt;t._a+=t._w*dt;
+    if(t._a>1.1){t._a=1.1;t._w*=-.4}if(t._a<-1.1){t._a=-1.1;t._w*=-.4}
+    t.style.transform=`rotate(${(t._a*57.3).toFixed(2)}deg)`;if(Math.abs(t._a)>.002||Math.abs(t._w)>.002||Math.abs(v)>1)live=true;else{t._a=0;t._w=0;t.style.transform=''}}
+  if(live)ptKick();else ptLast=0}
+{const _pl=place;place=function(el,it,...a){const r=_pl.call(this,el,it,...a);if(el?.querySelector?.(':scope>.ptag'))ptKick();return r}}
+{const _ct=cnTag;cnTag=function(el){_ct(el);ptEnsure(el)}}
+{const _cd=cnDone;cnDone=function(){_cd();for(const el of document.querySelectorAll('#cards>.card'))ptEnsure(el)}}
+
+/* ================= v54: меньше звуков и меньше нагрузки ================= */
+/* звук при наведении убран — он и создавал «звук непонятно откуда» */
+SFX.hover=()=>{};
 /* ================= запуск ================= */
 (async()=>{setTheme(localStorage.theme||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'));buildDock();setTool('select');
   for(const b of await idb.all('boards'))boards[b.id]=b;

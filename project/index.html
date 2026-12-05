@@ -73,11 +73,10 @@ ul.tech li{display:flex;justify-content:space-between;gap:20px;padding:12px 0;bo
 ul.tech li span{color:var(--mut);font:400 12px var(--fm);letter-spacing:.04em;text-align:right}
 .end{margin:100px 0 0;padding:60px 0;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:30px;flex-wrap:wrap}
 .end h2{margin:0}
-.live{position:relative;aspect-ratio:16/10;background:#111;border:1px solid var(--line);box-shadow:0 40px 80px -40px #000;overflow:hidden}
-.live iframe{position:absolute;left:0;top:0;width:1280px;height:800px;border:0;pointer-events:none;transform-origin:0 0}
+.live{position:relative;aspect-ratio:1920/1034;background:#111;border:1px solid var(--line);box-shadow:0 40px 80px -40px #000;overflow:hidden}
+.live video{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;background:#151514}
 .live:before{content:'';position:absolute;left:-1px;top:-1px;width:16px;height:16px;border-left:2px solid var(--orn);border-top:2px solid var(--orn);z-index:2}
 .live a.over{position:absolute;right:18px;bottom:18px;z-index:3}
-.live .snd{position:absolute;left:18px;bottom:18px;z-index:3;padding:10px 14px}.live .snd[aria-pressed=true]{border-color:var(--orn);color:var(--orn)}
 .rec{display:inline-flex;align-items:center;gap:8px}.rec:before{content:'';width:8px;height:8px;border-radius:50%;background:var(--orn);animation:blink 1.4s infinite}
 @keyframes blink{50%{opacity:.25}}
 footer{padding:26px 0 40px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
@@ -87,7 +86,7 @@ footer{padding:26px 0 40px;display:flex;justify-content:space-between;flex-wrap:
 </head>
 <body>
 <div class="wrap">
-<header class="top"><a class="brand" href="#"><i></i>Partitura</a><nav><a href="#tour">Tour</a><a href="#features">Features</a><a href="#gallery">Gallery</a><a href="#build">How it’s built</a><a href="../?demo">Live demo</a></nav></header>
+<header class="top"><a class="brand" href="#"><i></i>Partitura</a><nav><a href="#tour">Walkthrough</a><a href="#features">Features</a><a href="#gallery">Gallery</a><a href="#build">How it’s built</a><a href="../?demo">Live demo</a></nav></header>
 
 <div class="hero">
   <div>
@@ -103,10 +102,10 @@ footer{padding:26px 0 40px;display:flex;justify-content:space-between;flex-wrap:
 <div class="shot"><span class="tape"></span><img src="img/board.jpg" alt="A Partitura board: kanban, checklist, progress, deadline and stickies on a dark concrete background" width="1600" height="1000"></div>
 
 <section id="tour">
-  <div class="m rec">Live · runs the real app</div>
-  <h2><small>TOUR</small>See it in action</h2>
-  <p class="sub">This isn’t a video — it’s the actual app running a short scripted tour: linked tasks, the terminal, priority zones, mind maps, timeline and embeds.</p>
-  <div class="live"><iframe src="../?demo&amp;tour" title="Partitura running an automatic tour" loading="lazy" allow="autoplay"></iframe><button type="button" class="btn snd" aria-pressed="false">Sound off</button><a class="btn pri over" href="../?demo">Try it yourself →</a></div>
+  <div class="m"><b>■</b> 80-second walkthrough</div>
+  <h2><small>TOUR</small>Building a real board</h2>
+  <p class="sub">A plan for opening a small coffee shop, made from scratch: ideas on stickies, a section, a checklist, a kanban, a deadline and live progress — then priorities, linked tasks and the terminal.</p>
+  <div class="live"><video src="img/tour.webm" muted loop playsinline preload="metadata" aria-label="Recording: building a board for a coffee shop opening in Partitura"></video><a class="btn pri over" href="../?demo">Try it yourself →</a></div>
 </section>
 
 <section id="features">
@@ -122,7 +121,7 @@ footer{padding:26px 0 40px;display:flex;justify-content:space-between;flex-wrap:
     <div class="tag o"><div class="k">terminal</div><h3>A terminal for the keyboard</h3><p>Every card has a permanent number. Type <code>go 12</code>, <code>done 12</code> or <code>prio 12 must</code> — the kanji on a card tells its status.</p><i class="bc"></i><b class="n">006</b></div>
     <div class="tag d"><div class="k">plan</div><h3>Timeline and charts</h3><p>A Gantt timeline builds itself from tasks with due dates; bar, donut and radar charts read live board data. Paste a YouTube, Figma or Docs link — it becomes an embed.</p><i class="bc"></i><b class="n">007</b></div>
     <div class="tag"><div class="k">map</div><h3>Mind maps and flowcharts</h3><p>Tab adds a branch, Enter a sibling. Shapes for decisions, data and steps, connected by arrows with labels and curves.</p><i class="bc"></i><b class="n">008</b></div>
-    <div class="tag o"><div class="k">triage</div><h3>Priority zones</h3><p>Drop cards into Must / Less important / Not needed zones or press 1, 2, 3. Each priority has its own color mark; finished checklists get an ACCEPTED stamp.</p><i class="bc"></i><b class="n">009</b></div>
+    <div class="tag o"><div class="k">triage</div><h3>Priority zones</h3><p>Drop cards into Must / Less important / Not needed zones or press 1, 2, 3. Each priority hangs a tag under the card that swings when you move it; finished checklists get an ACCEPTED stamp.</p><i class="bc"></i><b class="n">009</b></div>
   </div>
 </section>
 
@@ -134,7 +133,7 @@ footer{padding:26px 0 40px;display:flex;justify-content:space-between;flex-wrap:
     <figure><div class="shot"><img src="img/moodboard.jpg" alt="A moodboard with dot-matrix pictures, a palette and notes" loading="lazy" width="1600" height="1000"></div><figcaption><b>Moodboard.</b> Dot-matrix art, palettes and stencilled zones — the board is a material, not a spreadsheet.</figcaption></figure>
     <figure><div class="shot"><img src="img/timeline.jpg" alt="A timeline board with a Gantt chart, bar and donut charts and an embedded YouTube video" loading="lazy" width="1600" height="1000"></div><figcaption><b>Timeline.</b> A Gantt chart built from due dates, live charts and an embedded video next to the plan.</figcaption></figure>
     <figure><div class="shot"><img src="img/ideas.jpg" alt="A mind map and a sign-up flowchart" loading="lazy" width="1600" height="1000"></div><figcaption><b>Ideas map.</b> A mind map and a flowchart with decisions and labelled arrows.</figcaption></figure>
-    <figure><div class="shot"><img src="img/triage.jpg" alt="Priority zones with color-marked cards and an ACCEPTED stamp" loading="lazy" width="1600" height="1000"></div><figcaption><b>Triage.</b> Priority zones; a finished checklist gets stamped ACCEPTED.</figcaption></figure>
+    <figure><div class="shot"><img src="img/triage.jpg" alt="Priority zones with hanging priority tags and an ACCEPTED stamp" loading="lazy" width="1600" height="1000"></div><figcaption><b>Triage.</b> Priority zones; a finished checklist gets stamped ACCEPTED.</figcaption></figure>
     <figure><div class="shot"><img src="img/terminal.jpg" alt="The built-in terminal listing cards with their numbers and status" loading="lazy" width="1600" height="1000"></div><figcaption><b>Terminal.</b> List cards with their numbers and status, jump to one, close tasks or ask the AI — without leaving the keyboard.</figcaption></figure>
   </div>
 </section>
@@ -163,12 +162,9 @@ footer{padding:26px 0 40px;display:flex;justify-content:space-between;flex-wrap:
 <footer><span class="m">Partitura · built by <a href="https://github.com/Naito33">Naito33</a></span><span class="m">Concrete system — <b>■</b> sector 07</span></footer>
 </div>
 <script>
-(()=>{const box=document.querySelector('.live'),f=box&&box.querySelector('iframe');if(!f)return;
-  const fit=()=>{f.style.transform='scale('+(box.clientWidth/1280)+')'};fit();new ResizeObserver(fit).observe(box);
-  let on=false,seen=false;const b=box.querySelector('.snd');const send=()=>f.contentWindow&&f.contentWindow.postMessage({tourSound:on,tourVisible:seen&&!document.hidden},location.origin);
-  b.onclick=()=>{on=!on;b.setAttribute('aria-pressed',on);b.textContent=on?'Sound on':'Sound off';send()};
-  new IntersectionObserver(es=>{seen=es[0].isIntersecting&&es[0].intersectionRatio>.35;send()},{threshold:[0,.35,.6]}).observe(box);
-  document.addEventListener('visibilitychange',send);addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&e.data.tourReady)send()})})();
+(()=>{const v=document.querySelector('.live video');if(!v)return;
+  new IntersectionObserver(es=>{if(es[0].isIntersecting){v.play().catch(()=>{})}else v.pause()},{threshold:.4}).observe(v);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)v.pause()})})();
 </script>
 </body>
 </html>

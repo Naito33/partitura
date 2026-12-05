@@ -1215,7 +1215,7 @@ li[data-rid]{position:relative}
 #cards>.card.t-lens{display:none!important}
 #tourCur{position:fixed;left:0;top:0;z-index:300000;pointer-events:none;will-change:transform;filter:drop-shadow(0 3px 4px rgba(0,0,0,.5))}
 #tourCur.tap svg{transform:scale(.82);transition:transform .12s}
-#tourCap{position:fixed;left:50%;top:76px;transform:translate(-50%,10px);z-index:300000;padding:10px 16px;background:rgba(24,24,23,.95);border:1px solid #3a3936;border-left:3px solid var(--orn,#e2561d);color:#d9d6ce;font:400 14px/1.3 "Space Mono",monospace;letter-spacing:.02em;opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;white-space:nowrap}
+#tourCap{position:fixed;left:50%;top:76px;transform:translate(-50%,10px);z-index:300000;display:flex;gap:12px;align-items:center;padding:12px 18px;background:rgba(24,24,23,.95);border:1px solid #3a3936;border-left:3px solid var(--orn,#e2561d);color:#d9d6ce;font:400 14px/1.3 "Space Mono",monospace;letter-spacing:.02em;opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;white-space:nowrap}
 #tourCap.on{opacity:1;transform:translate(-50%,0)}
 .demo-tour #toast{display:none!important}
 /* v53: тише «белое», диаграммы/таймлайн/видео на тёмных пластинах, новая разметка важности */
@@ -1248,6 +1248,18 @@ li[data-rid]{position:relative}
 .lq[data-glass=concrete] #cards>.card.t-frame[data-prio=nope] .ttl{opacity:.6}
 .lq[data-glass=concrete] #cards>.card.t-frame[data-prio] :is(.zdot){display:none}
 .lq[data-glass=concrete] #cards>.card.t-frame[data-prio] .zc{font:700 13px "Space Mono",monospace;background:var(--zc);color:#151514;border-radius:0;padding:2px 8px}
+/* v54: бирка важности на нитке снизу карточки */
+.lq[data-glass=concrete] .prio-b{display:none!important}
+.lq[data-glass=concrete] #cards>.card[data-prio]:not(.bare):not(.t-frame):not(.t-shape):not(.t-heading):not([data-prio=inbox]){background:var(--pl)!important}
+.ptag{position:absolute;top:calc(100% - 6px);z-index:7;display:flex;flex-direction:column;align-items:center;transform-origin:50% 0;pointer-events:none;will-change:transform}
+.ptag .pstr{display:block;width:1.5px;height:20px;background:linear-gradient(#151514,#4a4843);box-shadow:.5px 0 0 rgba(255,255,255,.08)}
+.ptag .pstr:before{content:'';position:absolute;top:-3px;left:50%;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:#1c1c1b;box-shadow:inset 0 1px 2px #000,0 0 0 2px rgba(255,255,255,.12)}
+.ptag .plbl{position:relative;display:block;margin-top:-1px;padding:12px 12px 7px;min-width:64px;text-align:center;font:700 10px/1.2 "Space Mono",monospace;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;
+  color:#151514;background:var(--ptc,#c5c0b4);clip-path:polygon(0 8px,8px 0,calc(100% - 8px) 0,100% 8px,100% 100%,0 100%);box-shadow:0 10px 16px -10px rgba(0,0,0,.8)}
+.ptag .plbl:before{content:'';position:absolute;left:50%;top:4px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:#1c1c1b;box-shadow:inset 0 1px 1px #000}
+.ptag[data-p=must]{--ptc:#e2561d}.ptag[data-p=should]{--ptc:#7f93a3}.ptag[data-p=nope]{--ptc:#6a6862}.ptag[data-p=nope] .plbl{color:#d3d0c8}
+#tourCap i{font-style:normal;color:var(--orn,#e2561d);font-weight:700}
+.demo-tour #emptyHint{display:none}
 </style>
 </head>
 <body data-tool="select">
@@ -1327,8 +1339,8 @@ li[data-rid]{position:relative}
 <input type="file" id="importPick" accept=".json,.tldr,application/json" hidden>
 <div id="toast" class="glass"></div>
 <div id="tip"></div>
-<script src="demo.js?v=53"></script>
-<script src="app.js?v=53"></script>
-<script src="extras.js?v=53"></script>
+<script src="demo.js?v=54"></script>
+<script src="app.js?v=54"></script>
+<script src="extras.js?v=54"></script>
 </body>
 </html>
