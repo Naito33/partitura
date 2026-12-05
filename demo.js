@@ -3,6 +3,8 @@
 (()=>{
 const q=new URLSearchParams(location.search);
 const TOUR=q.has('tour');
+if(TOUR&&q.has('hold'))try{sessionStorage.booted='1'}catch{}
+if(TOUR&&q.has('lt')){window._lt=[];try{new PerformanceObserver(l=>l.getEntries().forEach(e=>_lt.push([e.startTime|0,e.duration|0,(e.attribution?.[0]?.containerSrc||'')]))).observe({type:'longtask',buffered:true})}catch{}}
 if(q.has('demo')&&!TOUR)sessionStorage.partituraDemo='1';
 if(q.has('nodemo'))delete sessionStorage.partituraDemo;
 const IS_DEMO=TOUR||sessionStorage.partituraDemo==='1';
@@ -181,6 +183,7 @@ async function runTour(){const W=ms=>new Promise(r=>setTimeout(r,ms));const R=(a
   const audioSetup=()=>{try{sfxCtx??=new AudioContext();const a=sfxCtx;recDest=a.createMediaStreamDestination();
     const _c=AudioNode.prototype.connect;AudioNode.prototype.connect=function(t,...r){const res=_c.call(this,t,...r);if(t===a.destination&&this.context===a)try{_c.call(this,recDest)}catch{}return res};
     sfxInit();if(a.state==='suspended')a.resume();music=startMusic(a)}catch(e){console.warn('audio',e)}};
+  const HOLD=q.has('hold');if(HOLD){window.parent.postMessage('tour-ready','*');await new Promise(r=>addEventListener('message',e=>{if(e.data==='tour-go')r()}))}
   if(INREC){try{const P=window.parent,a=P.tourCtx;sfxCtx=a;recDest=P.tourDest;const _c=P.AudioNode.prototype.connect;P.AudioNode.prototype.connect=function(t,...r){const res=_c.call(this,t,...r);if(t===a.destination)try{_c.call(this,recDest)}catch{}return res};
     sfxInit();if(a.state==='suspended')a.resume();music=startMusic(a)}catch(e){console.warn('audio',e)}}
   else if(REC){audioSetup();try{const st=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:30,width:1920,height:1080},audio:false,preferCurrentTab:true,selfBrowserSurface:'include'});
@@ -259,7 +262,7 @@ async function runTour(){const W=ms=>new Promise(r=>setTimeout(r,ms));const R=(a
   const noOf=it=>board().items[it.id]?.no;
   try{
     /* ---------- 00 OPEN THE APP ---------- */
-    cur_.style.opacity=0;await W(300);while(T('#boot'))await W(100);await W(300);cur_.style.transition='opacity .4s';cur_.style.opacity=1;welcome();soft(T('#welcome'));sfx('dlg');$('#wLang')&&($('#wLang').style.visibility='hidden');await W(400);chap('00 · START');
+    cur_.style.opacity=0;if(HOLD){sessionStorage.removeItem('booted');bootScreen()}await W(300);while(T('#boot'))await W(100);await W(300);cur_.style.transition='opacity .4s';cur_.style.opacity=1;welcome();soft(T('#welcome'));sfx('dlg');$('#wLang')&&($('#wLang').style.visibility='hidden');await W(400);chap('00 · START');
     await tell(T('#welcome h3'),'First visit: a short welcome — no sign-up',{fy:.5});
     {const n=T('#wName');await to(n);await tap();n.value='';await typeEl(n,'Sam',70,false);const t=T('#wTitle');await to(t);await tap();await typeEl(t,'Grain — coffee shop',40);
       const e=[...document.querySelectorAll('#wTpl .wt')].find(b=>/Empty|Пустая/.test(b.textContent));await tell(e,'Pick a template — or start empty',{fy:.5});await click(e);await W(300);await untell();await click(T('#wGo'));unsoft(T('#welcome'));sfx('board')}
@@ -395,15 +398,21 @@ function startMusic(a){const out=a.createGain();out.gain.value=0;out.connect(a.d
   const bas=(t,n,d,v=.34)=>{const o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=hz(n);env(g,t,v,.01,d);o.connect(g);g.connect(lp);o.start(t);o.stop(t+d+.05)};
   const pluck=(t,n,v=.06)=>{const o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=hz(n);env(g,t,v,.005,.5);o.connect(g);g.connect(lp);o.start(t);o.stop(t+.55)};
   /* guitar-ish riff voice: two detuned saws through a moving filter, slight bend, into the echo */
-  const gtr=(t,n,d,v=.07)=>{const f=a.createBiquadFilter(),g=a.createGain();f.type='lowpass';f.Q.value=6;f.frequency.setValueAtTime(2600,t);f.frequency.exponentialRampToValueAtTime(700,t+d);
-    for(const det of[-8,7]){const o=a.createOscillator();o.type='sawtooth';o.frequency.setValueAtTime(hz(n-.3),t);o.frequency.linearRampToValueAtTime(hz(n),t+.06);o.detune.value=det;o.connect(f);o.start(t);o.stop(t+d+.05)}
-    env(g,t,v,.008,d);f.connect(g);g.connect(lp);g.connect(dl)};
+  /* electric guitar: two detuned saws -> overdrive (waveshaper) -> cabinet filters -> echo; power chords and lead notes */
+  const drive=a.createWaveShaper();{const N=2048,cv=new Float32Array(N);for(let i=0;i<N;i++){const x=i/N*2-1;cv[i]=Math.tanh(x*6)/Math.tanh(6)}drive.curve=cv;drive.oversample='4x'}
+  const cab=a.createBiquadFilter();cab.type='lowpass';cab.frequency.value=3600;cab.Q.value=.9;const hp=a.createBiquadFilter();hp.type='highpass';hp.frequency.value=110;
+  const mid=a.createBiquadFilter();mid.type='peaking';mid.frequency.value=1300;mid.gain.value=4;const gOut=a.createGain();gOut.gain.value=.7;
+  drive.connect(hp);hp.connect(mid);mid.connect(cab);cab.connect(gOut);gOut.connect(out);gOut.connect(dl);
+  const gtr=(t,n,d,v=.5,chord=false)=>{const g=a.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.006);g.gain.setValueAtTime(v*.8,t+d*.7);g.gain.exponentialRampToValueAtTime(.0001,t+d+.12);g.connect(drive);
+    for(const m of chord?[n,n+7,n+12]:[n])for(const det of[-7,6]){const o=a.createOscillator();o.type='sawtooth';o.frequency.setValueAtTime(hz(m-.25),t);o.frequency.linearRampToValueAtTime(hz(m),t+.05);o.detune.value=det;
+      if(!chord&&d>.3){const lfo=a.createOscillator(),lg=a.createGain();lfo.frequency.value=5.5;lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(18,t+d);lfo.connect(lg);lg.connect(o.detune);lfo.start(t);lfo.stop(t+d+.15)}
+      o.connect(g);o.start(t);o.stop(t+d+.15)}};
   /* riffs: rhythm (step in bar, 0-15) + scale degree in the chord, picked rarely */
   const RIFFS=[[[0,0],[3,1],[6,2],[8,3],[10,2],[14,1]],[[0,3],[2,2],[4,1],[7,0],[11,1],[12,2]],[[0,2],[1,3],[4,3],[6,2],[9,1],[12,0],[14,1]],[[2,0],[4,2],[5,3],[8,2],[12,3]]];
   let step=0,next=a.currentTime+.1,on=true;const bar=16;let riff=null,riffBar=-1,lastRiffSec=-9;
   const tick=()=>{if(!on)return;while(next<a.currentTime+.25){const t=next,barN=Math.floor(step/bar),i=step%bar,secN=Math.floor(barN/4),sec=FORM[secN%FORM.length],bi=barN%4;
       const ch=P[sec][bi],root=BASS[sec][bi],lastBar=bi===3,brk=secN>0&&secN%6===0&&bi===0;
-      if(i===0){pad(t,ch,bar*b16,sec==='C'?.034:.028);if(bi===0&&secN-lastRiffSec>=2&&Math.random()<.45&&secN>0){riff=RIFFS[Math.random()*RIFFS.length|0];riffBar=barN;lastRiffSec=secN}}
+      if(i===0){pad(t,ch,bar*b16,sec==='C'?.034:.028);if(bi===2&&secN%2===1){riff=RIFFS[(secN>>1)%RIFFS.length];riffBar=barN;lastRiffSec=secN}}
       /* bass */
       if(sec==='C'){if(i===0)bas(t,root,b16*12,.3);if(i===12)bas(t,root+7,b16*3,.22)}
       else if(sec==='B'){if(i%4===0)bas(t,i===8?root+12:root,b16*3);if(i===14)bas(t,root+7,b16*2,.25)}
@@ -418,7 +427,7 @@ function startMusic(a){const out=a.createGain();out.gain.value=0;out.connect(a.d
       if(sec==='B'&&i%2===0)pluck(t,ch[(i/2)%4]+12,.035);
       else if(secN>=1&&(i===3||i===9||i===14)&&Math.random()<.45)pluck(t,ch[(i+bi)%4]+12);
       /* the rare riff: plays over two bars, then rests for at least two sections */
-      if(riff&&(barN===riffBar||barN===riffBar+1)){for(const[s,deg]of riff)if(s===i)gtr(t,ch[deg]+12+(barN===riffBar+1&&deg===3?2:0),b16*(deg===0?3:2))}
+      if(riff&&(barN===riffBar||barN===riffBar+1)){for(const[s,deg]of riff)if(s===i){const first=s===riff[0][0];if(first)gtr(t,BASS[sec][bi]+12,b16*3,.42,true);else gtr(t,ch[deg]+12+(barN===riffBar+1&&deg===3?2:0),b16*(deg===0?3:2),.36)}}
       step++;next+=b16}};
   const iv=setInterval(tick,60);tick();
   return{stop(){const t=a.currentTime;out.gain.cancelScheduledValues(t);out.gain.setValueAtTime(out.gain.value,t);out.gain.linearRampToValueAtTime(0,t+1.2);setTimeout(()=>{on=false;clearInterval(iv)},1400)}}}
