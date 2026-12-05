@@ -2,20 +2,22 @@
    Isolated storage, English interface, sample boards. The owner's real app at the same address is untouched. */
 (()=>{
 const q=new URLSearchParams(location.search);
-if(q.has('demo'))sessionStorage.partituraDemo='1';
+const TOUR=q.has('tour');
+if(q.has('demo')&&!TOUR)sessionStorage.partituraDemo='1';
 if(q.has('nodemo'))delete sessionStorage.partituraDemo;
-if(sessionStorage.partituraDemo!=='1')return;
-window.DEMO=true;
+if(sessionStorage.partituraDemo!=='1'&&!TOUR)return;
+window.DEMO=true;window.TOUR=TOUR;
 /* --- separate storage: demo data never mixes with real boards --- */
-const real=window.localStorage,P='demo:';
+const real=window.localStorage,P=TOUR?'tour:':'demo:';const DB=TOUR?'boards-app-tour':'boards-app-demo';
+if(TOUR){const ks=[];for(let i=0;i<real.length;i++){const k=real.key(i);if(k&&k.startsWith(P))ks.push(k)}ks.forEach(k=>real.removeItem(k));indexedDB.deleteDatabase(DB)}
 const keys=()=>{const o=[];for(let i=0;i<real.length;i++){const k=real.key(i);if(k&&k.startsWith(P))o.push(k.slice(P.length))}return o};
 const store=new Proxy({},{get:(_,k)=>{if(k==='getItem')return n=>real.getItem(P+n);if(k==='setItem')return(n,v)=>real.setItem(P+n,String(v));if(k==='removeItem')return n=>real.removeItem(P+n);
     if(k==='clear')return()=>keys().forEach(n=>real.removeItem(P+n));if(k==='key')return i=>keys()[i]??null;if(k==='length')return keys().length;if(typeof k!=='string')return undefined;const v=real.getItem(P+k);return v===null?undefined:v},
   set:(_,k,v)=>{real.setItem(P+k,String(v));return true},deleteProperty:(_,k)=>{real.removeItem(P+k);return true},has:(_,k)=>real.getItem(P+k)!==null,ownKeys:()=>keys(),getOwnPropertyDescriptor:(_,k)=>{const v=real.getItem(P+k);return v===null?undefined:{value:v,enumerable:true,configurable:true,writable:true}}});
 try{Object.defineProperty(window,'localStorage',{value:store,configurable:true})}catch(e){console.warn('demo storage',e)}
-const _open=indexedDB.open.bind(indexedDB);indexedDB.open=(n,v)=>_open(n==='boards-app'?'boards-app-demo':n,v);
+const _open=indexedDB.open.bind(indexedDB);indexedDB.open=(n,v)=>_open(n==='boards-app'?DB:n,v);
 /* --- defaults for visitors --- */
-const ls=window.localStorage;if(!ls.demoV){ls.demoV='1';ls.myName='Guest';ls.sfx='1';ls.sfxVol='0.45';ls.bootOff='1';ls.kinds='1';ls.live='0';ls.cnPal='orange';ls.glassV='concrete26';ls.glass='concrete';ls.jp='0'}
+const ls=window.localStorage;if(!ls.demoV){ls.demoV='1';ls.myName='Guest';ls.sfx=TOUR?'0':'1';ls.sfxVol='0.45';ls.bootOff='1';ls.kinds='1';ls.live='0';ls.cnPal='orange';ls.glassV='concrete26';ls.glass='concrete';ls.jp='0'}
 document.documentElement.lang='en';document.title='Partitura — live demo';
 /* --- English dates --- */
 for(const m of['toLocaleDateString','toLocaleString','toLocaleTimeString']){const f=Date.prototype[m];Date.prototype[m]=function(l,...a){return f.call(this,l==='ru'?'en-US':l,...a)}}
@@ -105,7 +107,7 @@ const D={
 'важность: must | should | nope | 0':'priority: must | should | nope | 0','удалена · Ctrl+Z вернёт':'deleted · Ctrl+Z restores','без оценки':'no priority','в канбане нет колонок':'the kanban has no columns',
 'Задачи с одинаковым названием':'Tasks with the same name','Сохранено в GitHub':'Saved to GitHub','Скопировано':'Copied','Удалено объектов:':'Objects deleted:','Укажите своё имя в настройках, чтобы видеть свои задачи':'Set your name in Settings to see your tasks','Выберите карточку на доске':'Select a card on the board',
 'Подсказка':'Tip','Как пользоваться:':'How to use:','день':'day','дня':'days','дней':'days','дедлайн через':'deadline in','дн':'d','без дедлайна':'no deadline','готово ':'done ','задачи ':'tasks ','досок ':'boards ',
-'Бетон':'Concrete','Любая гармония':'Any harmony','Комплементарная':'Complementary','Триада':'Triad','Аналоговая':'Analogous','Сплит-комплемент':'Split complementary','Монохром':'Monochrome','Обновить картинку':'Refresh image','или двойной клик по ней':'or double-click it','boot — показать заставку загрузки':'boot — show the boot screen','заголовок':'heading','раздел':'section','канбан':'kanban','чек-лист':'checklist','прогресс':'progress','дедлайн':'deadline','заметка':'note','стикер':'sticky','палитра':'palette','референс':'image','фигура':'shape','рисунок':'drawing','таймер':'timer','ссылка':'link','видео':'video','+ цвет':'+ color','Закрепить — не менять при обновлении':'Lock — keep on refresh','Изменить цвет':'Change color','Убрать':'Remove','Заменить незакреплённые цвета':'Replace unlocked colors','Владелец доски дал вам доступ только на просмотр':'The board owner gave you view-only access','Экспорт — резервная копия всех досок (.json)':'Export — backup of all boards (.json)','Импорт — резервная копия .json или файл tldraw .tldr':'Import — .json backup or a tldraw .tldr file','Например, Аня':'For example, Alex','Пригласить друга':'Invite a friend','Отключить синхронизацию':'Turn off sync','Статус доски':'Board status','Настроение фона:':'Background mood:','Аврора':'Aurora','Экспорт':'Export','Импорт (.json, tldraw)':'Import (.json, tldraw)','Резервная копия .json или файл tldraw .tldr':'.json backup or a tldraw .tldr file','Этикетки на тёмном бетоне, тихий рельеф':'Labels on dark concrete, a quiet relief','ПРИНЯТО':'ACCEPTED'
+'Бетон':'Concrete','Любая гармония':'Any harmony','До 3 дней':'Within 3 days','Позже':'Later','Без срока':'No due date','Открыто':'Open','Готовность проекта':'Project readiness','Таймлайн задач':'Task timeline','Комплементарная':'Complementary','Триада':'Triad','Аналоговая':'Analogous','Сплит-комплемент':'Split complementary','Монохром':'Monochrome','Обновить картинку':'Refresh image','или двойной клик по ней':'or double-click it','boot — показать заставку загрузки':'boot — show the boot screen','заголовок':'heading','раздел':'section','канбан':'kanban','чек-лист':'checklist','прогресс':'progress','дедлайн':'deadline','заметка':'note','стикер':'sticky','палитра':'palette','референс':'image','фигура':'shape','рисунок':'drawing','таймер':'timer','ссылка':'link','видео':'video','+ цвет':'+ color','Закрепить — не менять при обновлении':'Lock — keep on refresh','Изменить цвет':'Change color','Убрать':'Remove','Заменить незакреплённые цвета':'Replace unlocked colors','Владелец доски дал вам доступ только на просмотр':'The board owner gave you view-only access','Экспорт — резервная копия всех досок (.json)':'Export — backup of all boards (.json)','Импорт — резервная копия .json или файл tldraw .tldr':'Import — .json backup or a tldraw .tldr file','Например, Аня':'For example, Alex','Пригласить друга':'Invite a friend','Отключить синхронизацию':'Turn off sync','Статус доски':'Board status','Настроение фона:':'Background mood:','Аврора':'Aurora','Экспорт':'Export','Импорт (.json, tldraw)':'Import (.json, tldraw)','Резервная копия .json или файл tldraw .tldr':'.json backup or a tldraw .tldr file','Этикетки на тёмном бетоне, тихий рельеф':'Labels on dark concrete, a quiet relief','ПРИНЯТО':'ACCEPTED'
 };
 const PL={'день':['day','days'],'поддоска':['sub-board','sub-boards'],'доска':['board','boards'],'карточка':['card','cards'],'участником':['participant','participants'],'задача':['task','tasks'],'объект':['object','objects']};
 const CYR=/[А-Яа-яЁё]/;const EX=new Map();for(const[k,v]of Object.entries(D))EX.set(k.trim(),v);
@@ -136,7 +138,7 @@ window.demoInit=function(){
   bar.innerHTML='<b>Live demo</b><span>Everything you do stays in this browser</span><a href="project/" target="_blank" rel="noopener">About the project ↗</a><button type="button">Reset demo</button>';
   bar.querySelector('button').onclick=()=>{if(!confirm('Reset the demo to its starting boards?'))return;const k=[];for(let i=0;i<real.length;i++){const x=real.key(i);if(x?.startsWith(P))k.push(x)}k.forEach(x=>real.removeItem(x));
     const r=indexedDB.deleteDatabase('boards-app-demo');r.onsuccess=r.onerror=r.onblocked=()=>location.replace(location.pathname+'?demo')};
-  document.body.append(bar);
+  if(!TOUR)document.body.append(bar);else{document.documentElement.classList.add('demo-shot','demo-tour');setTimeout(runTour,1800)}
   /* settings: hide GitHub sync, teamwork and invites — not available in the demo */
   const s=document.getElementById('settings');if(s){let hide=false;for(const el of[...s.querySelectorAll(':scope > *, :scope form > *')]){const t=el.textContent||'';
       if(el.tagName==='H4'&&/Синхронизация|GitHub/.test(t))hide=true;else if(el.tagName==='H4'&&/ИИ-помощник/.test(t))hide=false;else if(el.tagName==='H4'&&/Работа в команде/.test(t))hide=true;
@@ -150,6 +152,29 @@ window.demoInit=function(){
     setTimeout(()=>{if(t){const b=Object.values(boards).find(x=>x.title===t);if(b)openBoard(b.id)}setTimeout(async()=>{await window.demoArt?.();fitView(true,true);
       const c=q.get('cli');if(c){openCli();for(const l of c.split(';'))cliRun(l)}const sl=q.get('sel');if(sl){const it=Object.values(board().items).find(i=>i.type===sl);if(it)setSel([it.id])}},900)},600)}
 };
+/* --- auto tour for the project page (?demo&tour) --- */
+async function runTour(){const W=ms=>new Promise(r=>setTimeout(r,ms));
+  const cur_=document.createElement('div');cur_.id='tourCur';cur_.innerHTML='<svg width="26" height="30" viewBox="0 0 18 20"><path d="M2 2l13 6.5-6 1.5-2.5 6z" fill="#e2561d" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>';document.body.append(cur_);
+  const cap=document.createElement('div');cap.id='tourCap';document.body.append(cap);
+  let cx=innerWidth*.5,cy=innerHeight*.6;const place=(x,y)=>{cx=x;cy=y;cur_.style.transform=`translate(${x}px,${y}px)`};place(cx,cy);
+  const to=async(el,dx=.5,dy=.5,ms=900)=>{if(!el)return;const r=el.getBoundingClientRect();cur_.style.transition=`transform ${ms}ms cubic-bezier(.4,.0,.2,1)`;place(r.left+r.width*dx,r.top+r.height*dy);await W(ms+80)};
+  const tap=async()=>{cur_.classList.add('tap');await W(160);cur_.classList.remove('tap')};
+  const say=t=>{cap.textContent=t;cap.classList.toggle('on',!!t)};
+  const B=t=>Object.values(boards).find(b=>b.title===t);const go=async t=>{openBoard(B(t).id);await W(500);fitView(true,true);await W(900)};
+  try{
+    await go('Product launch');
+    const b=board(),td=Object.values(b.items).find(i=>i.type==='todo'),kb=Object.values(b.items).find(i=>i.type==='kanban');
+    say('Tick a task in the checklist…');const row=elOf(td.id)?.querySelector('li[data-rid] input[type=checkbox]');await to(row);await tap();row.click();await W(500);
+    say('…and the kanban card with the same name moves to Done');await to(elOf(kb.id)?.querySelectorAll('.kc')[2],.5,.35,800);await W(1600);
+    say('Move a task forward');const nxt=elOf(kb.id)?.querySelector('.kc .kt button[title="Next"],.kc .kt button[title="Дальше"]');await to(nxt);await tap();nxt?.click();await W(1400);
+    say('Every card has a number — the terminal speaks it');openCli();await W(300);const inp=document.querySelector('#cli input');
+    for(const ch of'cards'){inp.value+=ch;await W(110)}await W(250);cliRun(inp.value);inp.value='';await W(2600);document.getElementById('cli').hidden=true;
+    say('Zones, priorities and the ACCEPTED stamp');await go('Triage');await W(2200);
+    say('Mind maps and flowcharts');await go('Ideas map');await W(2200);
+    say('Timeline, charts and live embeds');await go('Timeline');await W(2600);
+    say('Pins and ropes for research');await go('Research');await W(2200);
+    say('');await W(400)}catch(e){console.warn('tour',e)}
+  location.reload()}
 /* --- sample boards --- */
 window.demoSeed=function(){const iso=d=>new Date(Date.now()+d*864e5).toISOString().slice(0,10),U=()=>uid();
   const T=(text,o={})=>({id:U(),text,...o});
@@ -191,6 +216,42 @@ window.demoSeed=function(){const iso=d=>new Date(Date.now()+d*864e5).toISOString
     {type:'_conn',from:qa,to:qb,style:'rope',color:'#e2561d'},{type:'_conn',from:qa,to:qc,style:'rope',color:'#e2561d'},
     {type:'_conn',from:qb,to:qd,style:'rope',color:'#e2561d'},{type:'_conn',from:qc,to:qd,style:'rope',color:'#e2561d'}]}};
   const res=createBoard('Research','demoRes');res.parent=main.id;res.parentAt=now();touch(res);
+  /* timeline, charts and an embedded video */
+  TEMPLATES.demoPlan={make:()=>[
+    {type:'heading',x:0,y:-110,text:'Timeline',w:520},
+    {type:'kanban',x:0,y:0,w:640,title:'Release plan',cols:[
+      {id:U(),title:'Planned',tasks:[T('Email the waitlist',{due:iso(9),who:'Mia'}),T('Press kit',{due:iso(11),who:'Leo'})]},
+      {id:U(),title:'Doing',tasks:[T('Onboarding flow',{due:iso(4),who:'Sam'}),T('Billing page',{due:iso(6),who:'Mia'})]},
+      {id:U(),title:'Shipped',tasks:[T('Design system',{due:iso(-3),who:'Leo'}),T('Private beta',{due:iso(-1),who:'Sam'})]}]},
+    {type:'gantt',x:0,y:380,w:980,title:'Task timeline'},
+    {type:'chart',x:680,y:0,w:300,title:'Sign-ups per week',kind:'bar',src:'manual',data:[{l:'W1',v:40},{l:'W2',v:85},{l:'W3',v:120},{l:'W4',v:210}]},
+    {type:'chart',x:1020,y:0,w:280,title:'Tasks',kind:'donut',src:'status'},
+    {type:'embed',x:1020,y:330,w:420,h:280,url:'https://www.youtube.com/watch?v=aqz-KE-bpKQ',svc:'YouTube',src:'https://www.youtube.com/embed/aqz-KE-bpKQ'},
+    {type:'sticky',x:1020,y:640,w:240,text:'Paste any YouTube, Vimeo, Figma, Spotify or Google Docs link with Ctrl+V — it becomes a live embed',c:4}]};
+  /* mind map and flowchart */
+  TEMPLATES.demoMap={make:()=>{const c=U(),k=[U(),U(),U(),U()],t=['Audience','Channels','Message','Risks'],sub=[['Indie teams','Students'],['LinkedIn','Product Hunt'],['One board, not five tools'],['Too many features']];const out=[
+    {type:'heading',x:0,y:-110,text:'Ideas map',w:520},
+    {id:c,type:'shape',kind:'mind',c:2,x:0,y:190,w:230,h:74,text:'Launch story',fs:20},
+    ...k.map((id,i)=>({id,type:'shape',kind:'mind',c:[1,3,4,5][i],x:340,y:i*110+40,w:170,h:56,text:t[i]})),...k.map(id=>({type:'_conn',from:c,to:id,style:'arrow'}))];
+    sub.forEach((arr,i)=>arr.forEach((s,j)=>{const id=U();out.push({id,type:'shape',kind:'mind',c:[1,3,4,5][i],x:600,y:i*110+20+j*46,w:190,h:40,text:s,fs:14},{type:'_conn',from:k[i],to:id,style:'arrow'})}));
+    const a=U(),b=U(),d=U(),e=U(),f=U(),g=U(),Y=620;
+    out.push({type:'heading',x:0,y:Y-90,text:'Sign-up flow',w:520},
+      {id:a,type:'shape',kind:'ellipse',c:3,x:0,y:Y,w:160,h:76,text:'Visitor'},{id:b,type:'shape',kind:'para',c:4,x:220,y:Y,w:190,h:76,text:'Opens the demo'},
+      {id:d,type:'shape',kind:'diamond',c:1,x:470,y:Y-22,w:180,h:120,text:'Likes it?'},{id:e,type:'shape',kind:'rect',c:2,x:720,y:Y,w:180,h:76,text:'Creates a board'},
+      {id:f,type:'shape',kind:'rect',c:5,x:460,y:Y+170,w:200,h:84,text:'Reads the project page',fs:13},{id:g,type:'shape',kind:'ellipse',c:3,x:960,y:Y,w:160,h:76,text:'Invites the team'},
+      {type:'_conn',from:a,to:b,style:'arrow'},{type:'_conn',from:b,to:d,style:'arrow'},{type:'_conn',from:d,to:e,style:'arrow',label:'yes'},
+      {type:'_conn',from:d,to:f,style:'arrow',label:'not yet'},{type:'_conn',from:f,to:b,style:'arrow',bend:{x:0,y:100}},{type:'_conn',from:e,to:g,style:'arrow'});
+    return out}};
+  /* priority zones, hazard stripes and the ACCEPTED stamp */
+  TEMPLATES.demoTriage={make:()=>[
+    {type:'heading',x:0,y:-110,text:'Triage',w:520},
+    {type:'frame',x:0,y:0,w:400,h:560,title:'Inbox',c:3,inbox:true},{type:'frame',x:440,y:0,w:400,h:560,title:'Must have',c:2,prio:'must'},
+    {type:'frame',x:880,y:0,w:400,h:560,title:'Less important',c:1,prio:'should'},{type:'frame',x:1320,y:0,w:400,h:560,title:'Not needed',c:0,prio:'nope'},
+    {type:'sticky',x:30,y:80,w:200,text:'Dark mode for exports',c:5},{type:'note',x:30,y:290,w:330,html:'<b>How it works</b><br>Drag a card into a zone, or select it and press 1, 2 or 3. Cards with a priority get a hazard stripe.'},
+    {type:'sticky',x:470,y:80,w:200,text:'Fix sync on slow networks',c:2,prio:'must'},{type:'todo',x:470,y:300,w:330,title:'Security review',prio:'must',rows:[{id:U(),text:'Token scopes',done:true},{id:U(),text:'Access rights',done:true},{id:U(),text:'Encrypted signalling',done:true}]},
+    {type:'sticky',x:910,y:80,w:200,text:'Keyboard shortcuts cheat sheet',c:1,prio:'should'},{type:'sticky',x:1130,y:120,w:130,text:'Emoji reactions',c:5,prio:'should'},
+    {type:'sticky',x:1350,y:80,w:200,text:'Third color theme',c:6,prio:'nope'}]};
+  for(const[t,k]of[['Timeline','demoPlan'],['Ideas map','demoMap'],['Triage','demoTriage']]){const x=createBoard(t,k);x.parent=main.id;x.parentAt=now();touch(x)}
   localStorage.cur=main.id;localStorage.demoArtDone='1';return main};
 /* dot-art pictures on the moodboard, made once in the browser */
 window.demoArt=async function(){const id=localStorage.demoArtFor;if(!id||localStorage.demoArtDone||cur!==id)return;

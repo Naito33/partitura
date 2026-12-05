@@ -172,7 +172,7 @@ function confetti(x,y,n=40,k=1){for(let i=0;i<n;i++){const d=document.createElem
 function burst(el){const r=el.getBoundingClientRect();if(r.width)confetti(r.left+r.width/2,r.top+r.height/2,12,.4)}
 function celebrate(el){const r=el.getBoundingClientRect();confetti(r.left+r.width/2,r.top+24,60,1);toast('🎉 Выполнено на 100%!')}
 function tweenNum(el,to,suf='',store=el){const from=store._v??to;store._v=to;cancelAnimationFrame(store._r);if(from===to){el.textContent=to+suf;return}const t0=performance.now();
-  const step=t=>{const k=Math.min(1,(t-t0)/600),e=1-Math.pow(1-k,3);el.textContent=Math.round(from+(to-from)*e)+suf;if(k<1)store._r=requestAnimationFrame(step)};store._r=requestAnimationFrame(step)}
+  const step=t=>{const k=Math.max(0,Math.min(1,(t-t0)/600)),e=1-Math.pow(1-k,3);el.textContent=Math.round(from+(to-from)*e)+suf;if(k<1)store._r=requestAnimationFrame(step)};store._r=requestAnimationFrame(step)}
 function flip(el,old){if(!el||!old)return;const n=el.getBoundingClientRect();if(!n.width)return;el.animate([{transform:`translate(${(old.left-n.left)/view.s}px,${(old.top-n.top)/view.s}px) scale(1.04)`},{transform:'none'}],{duration:420,easing:'cubic-bezier(.2,.9,.25,1.1)'})}
 
 /* ================= фигуры и майнд-карта ================= */
@@ -716,25 +716,8 @@ function startCrop(it){const el=elOf(it.id);if(!el||el.classList.contains('cropp
       c={x,y,w,h:hh};pos()},()=>{},()=>{})});
   toast('Тяните рамку и её углы · «Готово» — сохранить')}
 
-/* ================= лупа с «рыбьим глазом» ================= */
-const fishMaps={};
-function fishMap(f){const key=f.toFixed(2);if(fishMaps[key])return fishMaps[key];const N=200,cv=document.createElement('canvas');cv.width=cv.height=N;const g=cv.getContext('2d'),im=g.createImageData(N,N),pw=1+f*1.8;
-  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const dx=(x+.5)/N*2-1,dy=(y+.5)/N*2-1,r=Math.hypot(dx,dy);let ox=0,oy=0;if(r<1&&r>0){const k=(Math.pow(r,pw)-r)/r;ox=dx*k;oy=dy*k}
-    const i=(y*N+x)*4;im.data[i]=Math.round(clamp(128+ox*127,0,255));im.data[i+1]=Math.round(clamp(128+oy*127,0,255));im.data[i+2]=128;im.data[i+3]=255}
-  g.putImageData(im,0,0);return fishMaps[key]=cv.toDataURL()}
-function fillLens(it,el){el.replaceChildren();const id='fe'+it.id,W=it.w,f=it.fish??.6;
-  const s=document.createElementNS(NS,'svg');s.setAttribute('width','0');s.setAttribute('height','0');s.style.position='absolute';
-  s.innerHTML=`<filter id="${id}" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feImage href="${fishMap(f)}" x="0" y="0" width="${W}" height="${W}" preserveAspectRatio="none" result="m"/><feDisplacementMap in="SourceGraphic" in2="m" scale="${W}" xChannelSelector="R" yChannelSelector="G"/></filter>`;
-  const inner=h('div',{className:'lens-in'},h('div',{className:'lens-w'}));if(f>0)inner.style.filter=`url(#${id})`;
-  el.append(s,inner,h('div',{className:'lens-rim'}),h('div',{className:'lens-lbl'},'×'+(+(it.zoom||2.2)).toFixed(1)));setTimeout(()=>updateLens(it,el),0)}
-function updateLens(it,el){el=el||elOf(it.id);const wr=el?.querySelector('.lens-w');if(!wr)return;const k=it.zoom||2.2,r=it.w/2,cx=it.x+r,cy=it.y+r,R=r/k+60;
-  const frag=document.createDocumentFragment();const s1=svg.cloneNode(true),s2=ropesSvg.cloneNode(true);for(const x of[s1,s2]){x.removeAttribute('id');x.classList.add('lsvg')}frag.append(s1);
-  for(const c of cardsEl.children){if(c===el||c.classList.contains('t-lens'))continue;const L=c.offsetLeft,T=c.offsetTop;if(L>cx+R||L+c.offsetWidth<cx-R||T>cy+R||T+c.offsetHeight<cy-R)continue;
-    const cl=c.cloneNode(true);cl.removeAttribute('data-id');cl.classList.remove('sel','enter','lift','leave');cl.style.visibility='';
-    for(const x of cl.querySelectorAll('[data-id],[id]')){x.removeAttribute('data-id');x.removeAttribute('id')}for(const im of cl.querySelectorAll('img'))im.removeAttribute('loading');for(const fr of cl.querySelectorAll('iframe'))fr.replaceWith(h('div',{style:'flex:1;background:#000;border-radius:10px'}));frag.append(cl)}
-  frag.append(s2);wr.replaceChildren(frag);wr.style.transform=`translate(${r-cx*k}px,${r-cy*k}px) scale(${k})`;
-  const inn=el.querySelector('.lens-in');inn.style.backgroundSize=`${24*k}px ${24*k}px`;inn.style.backgroundPosition=`${r-cx*k}px ${r-cy*k}px`}
-let lensT=0;function lensTick(){const b=board();if(!b||lensT)return;lensT=setTimeout(()=>{lensT=0;for(const it of live(b))if(it.type==='lens')updateLens(it)},90)}
+/* лупа удалена: старые карточки-лупы просто не показываются */
+function fillLens(it,el){el.replaceChildren()}function updateLens(){}function lensTick(){}
 
 /* ================= кнопки-ссылки ================= */
 function fillButton(it,el){const col=COLORS[it.c]||'#7c6cff';const tgt=it.link?linkLabel(it.link):'Выберите, куда ведёт';
@@ -886,178 +869,9 @@ function emptyHint(){let e=$('#emptyHint');const b=board();const show=b&&!live(b
   e=h('pre',{id:'emptyHint'});e.innerHTML=esc(asciiBox(['> доска пуста_','','[N] стикер   [T] текст   [F] раздел','[D] фигуры и диаграммы   [I] пин','двойной клик — добавить что угодно','Ctrl+V — картинка, ссылка, видео','колесо — зум, зажатое колесо — камера'])).replace('пуста_','пуста<i class="cur"></i>');document.body.append(e)}
 
 
-/* ================= ASCII-арт ================= */
-const ASCII_ART={
-'Котик':String.raw` /\_/\
-( o.o )
- > ^ <`,
-'Кот на заборе':String.raw`      |\      _,,,---,,_
-ZZZzz /,'.-'' -.  ;-;;,_
-     |,4-  ) )-,_. ,\ (  '-'
-    '---''(_/--'  '-'\_)`,
-'Сова':String.raw`  ,_,
- (O,O)
- (   )
- -"-"-`,
-'Кролик':String.raw` (\(\
- ( -.-)
- o_(")(")`,
-'Кофе':String.raw`    ( (
-     ) )
-  ........
-  |      |]
-  \      /
-   '----'`,
-'Ракета':String.raw`     /\
-    /  \
-   |    |
-   | <> |
-   |    |
-  /| /\ |\
- / |/  \| \
-    ^^^^`,
-'Горы':String.raw`          /\
-     /\  /  \      /\
-    /  \/    \    /  \
-   /    \     \  /    \
-  /      \     \/      \
- ~~~~~~~~~~~~~~~~~~~~~~~~`,
-'Сердце':String.raw`  .:::.   .:::.
- :::::::.:::::::
- :::::::::::::::
- ':::::::::::::'
-   ':::::::::'
-     ':::::'
-       ':'`,
-'Ноты':String.raw`  ___________________
- |-----|----------|--|
- |-----O----|-----|--|
- |----------O----(_)-|
- |--(_)--------------|
- |___________________|`,
-'Терминал':String.raw` .----------------------.
- | $ partitura --start  |
- | > загружаю идеи...   |
- | > готово_            |
- '----------------------'
-      _|__________|_
-     /______________\ `,
-'Лампочка-идея':String.raw`     .-.
-    (   )
-     '-'
-     |=|
-     |=|
-    '---'`,
-'Призрак':String.raw`   .-.
-  (o o)
-  | O \
-   \   \
-    '~~~'`,
-'Разделитель':'══════════════ ✦ ══════════════',
-'Заголовок-рамка':String.raw`╔══════════════════════════╗
-║        ЗАГОЛОВОК         ║
-╚══════════════════════════╝`,
-'Чек-лист':String.raw`[x] идея
-[x] референсы
-[ ] прототип
-[ ] запуск`,
-'Стрелки':'──►   ◄──   ▲   ▼   ═══►   ◄═══',
-};
-function addAscii(text,x,y,fs=13){const lines=text.split('\n'),w=Math.max(...lines.map(l=>[...l].length));
-  if(x==null)[x,y]=spotNear(w*fs*.62);
-  return addItem({type:'note',bare:true,ff:'mono',nw:1,fs,lh:1.12,html:esc(text).replace(/\n/g,'<br>'),w:Math.max(40,Math.round(w*fs*.62+14)),noFocus:true},x,y)}
-const BRAILLE=[[0x01,0x08],[0x02,0x10],[0x04,0x20],[0x40,0x80]];
-function rasterToAscii(get,W,H,style,inv){const out=[];
-  if(style==='braille'){for(let y=0;y<H;y+=4){let row='';for(let x=0;x<W;x+=2){let c=0;for(let dy=0;dy<4;dy++)for(let dx=0;dx<2;dx++)if(get(x+dx,y+dy)>.5)c|=BRAILLE[dy][dx];row+=String.fromCharCode(0x2800+c)}out.push(row)}}
-  else{const ramp=style==='blocks'?' ░▒▓█':style==='solid'?' █':' .:-=+*#%@';for(let y=0;y<H;y+=2){let row='';for(let x=0;x<W;x++){const v=(get(x,y)+get(x,y+1))/2;row+=ramp[Math.min(ramp.length-1,Math.floor(v*ramp.length*.999))]}out.push(row)}}
-  while(out.length&&!out[0].replace(/[\s⠀]/g,''))out.shift();while(out.length&&!out[out.length-1].replace(/[\s⠀]/g,''))out.pop();
-  let L=Infinity,R=0;for(const r of out){const m=r.match(/^[\s⠀]*/)[0].length,t=r.replace(/[\s⠀]+$/,'').length;if(t>m){L=Math.min(L,m);R=Math.max(R,t)}}
-  return out.map(r=>r.slice(L===Infinity?0:L,R).replace(/[\s⠀]+$/,'')).join('\n')}
-function textToAscii(text,style='solid'){const fs=style==='braille'?28:16,c=document.createElement('canvas'),g=c.getContext('2d');g.font=`900 ${fs}px "Segoe UI",Arial,sans-serif`;
-  const lines=text.split('\n');const W=Math.ceil(Math.max(...lines.map(l=>g.measureText(l).width)))+4,H=Math.ceil(fs*1.25*lines.length)+4;c.width=W;c.height=H;
-  g.font=`900 ${fs}px "Segoe UI",Arial,sans-serif`;g.textBaseline='top';g.fillStyle='#000';lines.forEach((l,i)=>g.fillText(l,2,2+i*fs*1.25));
-  const d=g.getImageData(0,0,W,H).data,get=(x,y)=>x<W&&y<H?d[(y*W+x)*4+3]/255:0;return rasterToAscii(get,W,H,style)}
-async function imageToAscii(it,style='ramp',cols=90){const u=it.src||await imgURL(it.img);if(!u)return null;const im=new Image();im.crossOrigin='anonymous';im.src=u;await im.decode();
-  const c=it.crop||{x:0,y:0,w:1,h:1};const sw=im.naturalWidth*c.w,sh=im.naturalHeight*c.h;const W=style==='braille'?cols*2:cols,H=Math.round(W*sh/sw*(style==='braille'?1:1));
-  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');g.drawImage(im,im.naturalWidth*c.x,im.naturalHeight*c.y,sw,sh,0,0,W,H);
-  const d=g.getImageData(0,0,W,H).data;const dark=document.documentElement.dataset.theme!=='light';
-  let lo=1,hi=0;const lum=new Float32Array(W*H);for(let i=0;i<W*H;i++){const a=d[i*4+3]/255;const l=(.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2])/255;lum[i]=a<.1?(dark?0:1):l;lo=Math.min(lo,lum[i]);hi=Math.max(hi,lum[i])}
-  const get=(x,y)=>{if(x>=W||y>=H)return 0;let v=(lum[y*W+x]-lo)/((hi-lo)||1);return dark?v:1-v};return rasterToAscii(get,W,H,style==='braille'?'braille':style)}
-function asciiMenu(x,y,up){const img=selItems().find(i=>i.type==='image');
-  menu(x,y,[{head:'Точечный арт'},{icon:'dots',label:'Точечный арт…',sub:'Картинка, текст или эмодзи из точек — как на референсах',fn:()=>openDot({src:img?{type:'img',img:img.img,src:img.src,crop:img.crop}:{type:'emoji',v:'🌸'},origin:img})},
-    {head:'ASCII-арт'},{icon:'text',label:'Текст → ASCII',sub:'Любой текст крупными символами',fn:()=>{const t=prompt('Текст для ASCII-баннера (можно по-русски):',board()?.title||'partitura');if(!t)return;
-      menu(x,y,[{head:'Стиль'},...[['solid','Блоки █'],['blocks','Градиент ░▒▓█'],['braille','Брайль ⣿ — тонко и чётко'],['ramp','Символы .:-=+#@']].map(([s,l])=>({icon:'text',label:l,fn:()=>addAsciiArt(textToAscii(t,s),null,null,s==='braille'?12:9,{g:pick(['neon','aurora','sunset','ocean','fire']),anim:'flow'})}))],up)}},
-    {icon:'image',label:'Картинка → ASCII',sub:img?'Из выделенной картинки':'Сначала выделите картинку',fn:()=>{if(!img)return toast('Выделите картинку на доске');
-      const X=()=>img.x+(elOf(img.id)?.offsetWidth||img.w)+40;
-      menu(x,y,[{head:'В цветах картинки'},...[['ramp','Цветные символы .:-=+#@'],['blocks','Цветные блоки ░▒▓█']].map(([s,l])=>({icon:'palette',label:l,fn:async()=>{try{const r=await imageToAsciiColor(img,s);addAsciiArt(r.text,X(),img.y,7,null,r.html)}catch{toast('Не получилось прочитать картинку')}}})),
-        {head:'Одним цветом или градиентом'},...[['ramp','Символы .:-=+#@'],['blocks','Градиент ░▒▓█'],['braille','Брайль ⣿ — максимум деталей']].map(([s,l])=>({icon:'image',label:l,fn:async()=>{try{const t=await imageToAscii(img,s);addAsciiArt(t,X(),img.y,s==='braille'?8:7,{g:'aurora',anim:'none'})}catch{toast('Не получилось прочитать картинку')}}}))],up)}},
-    {head:'Галерея — точечные картинки'},...Object.entries(EMOJI_ART).map(([k,e],i)=>({icon:'dots',label:e+'  '+k,fn:()=>addDotQuick({type:'emoji',v:e},{pal:['moon','pink','phosphor','amber','ice','atari'][i%6]})})),
-    {icon:'plus',label:'Свой эмодзи…',sub:'Любой эмодзи станет точечной картинкой',fn:()=>{const e=prompt('Вставьте эмодзи:','🦄');if(e?.trim())openDot({src:{type:'emoji',v:e.trim()}})}},
-    {head:'Рамки, разделители, схемы'},...Object.keys(ASCII_ART).filter(k=>['Терминал','Ноты','Разделитель','Заголовок-рамка','Чек-лист','Стрелки'].includes(k)).map(k=>({icon:'term',label:k,sub:ASC_DEF[k]?ASC_G[ASC_DEF[k][0]].l+' · '+ASC_A[ASC_DEF[k][1]].toLowerCase():'',fn:()=>addAsciiArt(ASCII_ART[k],null,null,13,ASC_DEF[k]?{g:ASC_DEF[k][0],anim:ASC_DEF[k][1]}:null)}))],up)}
-
-
-/* ================= цветной и анимированный ASCII ================= */
-const ASC_G={neon:{l:'Неон',c:['#00f5d4','#9b5de5','#f15bb5']},sunset:{l:'Закат',c:['#ff7e5f','#feb47b','#ffd166']},ocean:{l:'Океан',c:['#43cea2','#38bdf8','#185a9d']},
-  aurora:{l:'Аврора',c:['#7f5af0','#2cb67d','#00d2ff']},fire:{l:'Огонь',c:['#f12711','#f5af19','#ffe259']},matrix:{l:'Матрица',c:['#00ff41','#22c55e','#008f11']},
-  candy:{l:'Конфета',c:['#ff9a9e','#fbc2eb','#a18cd1']},gold:{l:'Золото',c:['#bf953f','#fcf6ba','#b38728']},ice:{l:'Лёд',c:['#e0eafc','#8ec5fc','#a5b4fc']},
-  rainbow:{l:'Радуга',c:['#ff595e','#ffca3a','#8ac926','#1982c4','#6a4c93']}};
-const ASC_A={none:'Без анимации',flow:'Перелив градиента',rainbow:'Радуга по кругу',pulse:'Пульс-свечение',wave:'Парение',glitch:'Глитч',flicker:'Мерцание',type:'Печатная машинка'};
-const ASC_DEF={'Котик':['candy','wave'],'Кот на заборе':['candy','flow'],'Сова':['gold','pulse'],'Кролик':['ice','wave'],'Кофе':['sunset','flow'],'Ракета':['fire','pulse'],
-  'Горы':['aurora','flow'],'Сердце':['sunset','pulse'],'Ноты':['neon','wave'],'Терминал':['matrix','flicker'],'Лампочка-идея':['gold','pulse'],'Призрак':['ice','glitch'],
-  'Разделитель':['neon','flow'],'Заголовок-рамка':['aurora','flow'],'Чек-лист':['matrix','type'],'Стрелки':['ocean','flow']};
-const isAscii=it=>it?.type==='note'&&it.ff==='mono'&&it.nw;
-function applyAsc(t,it){const a=it.asc;if(!a)return;const G=ASC_G[a.g];
-  if(G){const cols=[...G.c,G.c[0]];t.classList.add('ag');t.style.setProperty('--ag',`linear-gradient(${a.dir==='v'?'180deg':'90deg'},${cols.join(',')})`);t.style.setProperty('--agc',G.c[1]||G.c[0])}
-  if(a.dir==='v')t.classList.add('vdir');
-  if(a.anim&&a.anim!=='none')t.classList.add('an-'+a.anim)}
-function ascPop(a,its){closePops();const r=a.getBoundingClientRect();const it=its[0];
-  const apply=(f,g)=>{snap(its.map(x=>x.id),true);for(const x of its){x.asc={...(x.asc||{})};f(x.asc,x);if(x.asc.g){stripColors(x);delete x.tc}if(!x.asc.g&&(!x.asc.anim||x.asc.anim==='none'))delete x.asc;stamp(x);elOf(x.id)?.replaceWith(renderItem(x))}touch(board());buildSel();render()};
-  const p=h('div',{className:'pop glass tpop'});
-  function render(){p.textContent='';const s=it.asc||{};
-    const solid=h('div',{className:'tline'},h('span',{className:'muted tl'},'Цвет'),...INKS.map(c=>{const b=h('button',{className:'sw2'+(!s.g&&(it.tc||'auto')===c&&!hasColors(it)?' on':''),title:{auto:'Как у темы','#000000':'Чёрный','#ffffff':'Белый'}[c]||c,onclick:()=>apply((a,x)=>{delete a.g;stripColors(x);if(c==='auto')delete x.tc;else x.tc=c})});b.style.background=c==='auto'?'var(--tx)':c;return b}),
-      h('label',{className:'sw2 cp',title:'Любой цвет'},h('input',{type:'color',className:'cpick',onchange:e=>apply((a,x)=>{delete a.g;stripColors(x);x.tc=e.target.value})})));
-    p.append(h('div',{className:'phd'},'Сплошной цвет'),solid,...(its.some(x=>x.htmlColor||hasColors(x))?[h('div',{className:'tline'},h('button',{className:'chip'+(hasColors(it)?' on':''),onclick:()=>apply((a,x)=>restoreColors(x))},'🎨 Цвета оригинала'))]:[]),
-      h('div',{className:'phd'},'Градиент'),h('div',{className:'agrid'},h('button',{className:'agsw'+(!s.g?' on':''),title:'Без градиента',onclick:()=>apply(x=>delete x.g)},'—'),
-      ...Object.entries(ASC_G).map(([k,g])=>{const b=h('button',{className:'agsw'+(s.g===k?' on':''),title:g.l,onclick:()=>apply(x=>x.g=k)});b.style.background=`linear-gradient(90deg,${g.c.join(',')})`;return b})),
-      h('div',{className:'tline'},h('span',{className:'muted tl'},'Направление'),h('button',{className:'chip'+(s.dir!=='v'?' on':''),onclick:()=>apply(x=>delete x.dir)},'↔ слева направо'),h('button',{className:'chip'+(s.dir==='v'?' on':''),onclick:()=>apply(x=>x.dir='v')},'↕ сверху вниз')),
-      h('div',{className:'phd'},'Анимация'),h('div',{className:'tline'},...Object.entries(ASC_A).map(([k,l])=>h('button',{className:'chip'+((s.anim||'none')===k?' on':''),onclick:()=>apply(x=>x.anim=k)},l))),
-      h('div',{className:'muted',style:'padding:6px 4px 0'},'Размер и шрифт — кнопка «Aa». При сильном отдалении анимации ставятся на паузу.'))}
-  render();document.body.append(p);posPop(p,r.left-140,r.bottom+8)}
-function addAsciiArt(text,x,y,fs,asc,html){const it=addAscii(text,x,y,fs);if(asc||html){if(html)it.html=html;if(asc)it.asc=asc;stamp(it);elOf(it.id)?.replaceWith(renderItem(it));touch(board())}return it}
-async function imageToAsciiColor(it,style='ramp',cols=90){const u=it.src||await imgURL(it.img);if(!u)return null;const im=new Image();im.crossOrigin='anonymous';im.src=u;await im.decode();
-  const c=it.crop||{x:0,y:0,w:1,h:1};const sw=im.naturalWidth*c.w,sh=im.naturalHeight*c.h;const W=cols,H=Math.max(2,Math.round(cols*sh/sw/2));
-  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');g.drawImage(im,im.naturalWidth*c.x,im.naturalHeight*c.y,sw,sh,0,0,W,H);const d=g.getImageData(0,0,W,H).data;
-  const ramp=style==='blocks'?' ░▒▓█':' .:-=+*#%@',dark=document.documentElement.dataset.theme!=='light';const rows=[],plain=[];
-  for(let y=0;y<H;y++){let html='',txt='',run='',runC=null;
-    for(let x=0;x<W;x++){const i=(y*W+x)*4,a=d[i+3]/255;let r=d[i],gg=d[i+1],b=d[i+2];const l=(.299*r+.587*gg+.114*b)/255;
-      let v=a<.08?0:dark?Math.max(.25,l)*a:Math.max(.25,1-l)*a;const ch=a<.08?' ':ramp[Math.min(ramp.length-1,Math.max(1,Math.floor(v*ramp.length)))];
-      const q=n=>Math.min(255,(n>>4)*17+8).toString(16).padStart(2,'0');const col=ch===' '?runC:'#'+q(r)+q(gg)+q(b);
-      if(col!==runC&&run){html+=runC?`<span style="color:${runC}">${esc(run)}</span>`:esc(run);run=''}runC=col;run+=ch;txt+=ch}
-    if(run)html+=runC?`<span style="color:${runC}">${esc(run)}</span>`:esc(run);rows.push(html.replace(/\s+$/,''));plain.push(txt.replace(/\s+$/,''))}
-  return{html:rows.join('<br>'),text:plain.join('\n')}}
-
-
-/* ================= сплошной цветной ASCII из эмодзи, сплошные цвета ================= */
-const EMOJI_ART={'Котик':'🐱','Лиса':'🦊','Сова':'🦉','Панда':'🐼','Ракета':'🚀','Планета':'🪐','Горы':'🏔️','Луна':'🌙','Сердце':'❤️','Огонь':'🔥','Звезда':'⭐','Лампочка':'💡',
-  'Кофе':'☕','Призрак':'👻','Гриб':'🍄','Кактус':'🌵','Арбуз':'🍉','Радуга':'🌈','Нота':'🎵','Гитара':'🎸','Компьютер':'💻','Робот':'🤖','Алмаз':'💎','Цветок':'🌸'};
-const EMOJI_ANIM={'Сердце':'pulse','Ракета':'wave','Призрак':'wave','Звезда':'pulse','Огонь':'flicker','Радуга':'rainbow','Алмаз':'pulse','Луна':'wave','Нота':'wave','Робот':'glitch'};
-const qhex=(r,g,b)=>'#'+[r,g,b].map(n=>Math.min(255,(n>>4)*17+8).toString(16).padStart(2,'0')).join('');
-function rasterColorAscii(cv,W,H){const d=cv.getContext('2d').getImageData(0,0,W,H).data;const M=[];
-  for(let y=0;y<H;y++){const row=[];for(let x=0;x<W;x++){const i=(y*W+x)*4,a=d[i+3]/255;const ch=a<.12?' ':a<.35?'░':a<.7?'▓':'█';row.push([ch,ch===' '?null:qhex(d[i],d[i+1],d[i+2])])}M.push(row)}
-  const used=r=>r.some(c=>c[0]!==' ');while(M.length&&!used(M[0]))M.shift();while(M.length&&!used(M[M.length-1]))M.pop();
-  let L=W,R=0;for(const r of M)r.forEach((c,x)=>{if(c[0]!==' '){L=Math.min(L,x);R=Math.max(R,x)}});
-  const rows=[],plain=[];for(const r of M){const cs=r.slice(L,R+1);while(cs.length&&cs[cs.length-1][0]===' ')cs.pop();let html='',txt='',run='',rc=null;
-    for(const[ch,col0]of cs){const col=col0??rc;if(col!==rc&&run){html+=rc?`<span style="color:${rc}">${esc(run)}</span>`:esc(run);run=''}rc=col;run+=ch;txt+=ch}
-    if(run)html+=rc?`<span style="color:${rc}">${esc(run)}</span>`:esc(run);rows.push(html);plain.push(txt)}
-  return{html:rows.join('<br>'),text:plain.join(String.fromCharCode(10))}}
-function emojiToAscii(e,cols=34){const S=160,big=document.createElement('canvas');big.width=big.height=S;const g=big.getContext('2d');
-  g.font=`${S*.82}px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(e,S/2,S/2+S*.04);
-  const W=cols,H=Math.round(cols/1.9),sm=document.createElement('canvas');sm.width=W;sm.height=H;const s=sm.getContext('2d');s.imageSmoothingQuality='high';s.drawImage(big,0,0,W,H);return rasterColorAscii(sm,W,H)}
-function addEmojiArt(name,e,x,y){const r=emojiToAscii(e);const an=EMOJI_ANIM[name];return addAsciiArt(r.text,x,y,12,an?{anim:an}:null,r.html)}
-const hasColors=x=>/<span style="color:/.test(x.html||'');
-function stripColors(x){if(!hasColors(x))return;x.htmlColor??=x.html;x.html=x.html.replace(/<span style="color:[^"]*">/g,'').replace(/<\/span>/g,'')}
-function restoreColors(x){if(x.htmlColor){x.html=x.htmlColor;delete x.htmlColor}if(x.asc)delete x.asc.g;delete x.tc}
-
+/* ================= арт: остался только точечный ================= */
+const isAscii=()=>false;function applyAsc(){}
+function asciiMenu(){const img=selItems().find(i=>i.type==='image');openDot({src:img?{type:'img',img:img.img,src:img.src,crop:img.crop}:{type:'emoji',v:'🌸'},origin:img})}
 
 /* ================= точечный арт (dot-matrix), как в референсах ================= */
 const DOT_PAL={moon:{l:'Лунный',a:'#f2f2f2',b:'#5b5bf0'},clouds:{l:'Облака',a:'#f4f4ff',b:'#2b2f7a'},pink:{l:'Неон-розовый',a:'#ffb3ec',b:'#ff4fc4',glow:1},

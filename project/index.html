@@ -73,6 +73,12 @@ ul.tech li{display:flex;justify-content:space-between;gap:20px;padding:12px 0;bo
 ul.tech li span{color:var(--mut);font:400 12px var(--fm);letter-spacing:.04em;text-align:right}
 .end{margin:100px 0 0;padding:60px 0;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:30px;flex-wrap:wrap}
 .end h2{margin:0}
+.live{position:relative;aspect-ratio:16/10;background:#111;border:1px solid var(--line);box-shadow:0 40px 80px -40px #000;overflow:hidden}
+.live iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none}
+.live:before{content:'';position:absolute;left:-1px;top:-1px;width:16px;height:16px;border-left:2px solid var(--orn);border-top:2px solid var(--orn);z-index:2}
+.live a.over{position:absolute;right:18px;bottom:18px;z-index:3}
+.rec{display:inline-flex;align-items:center;gap:8px}.rec:before{content:'';width:8px;height:8px;border-radius:50%;background:var(--orn);animation:blink 1.4s infinite}
+@keyframes blink{50%{opacity:.25}}
 footer{padding:26px 0 40px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
 @media (max-width:900px){.hero,.stack{grid-template-columns:1fr}.grid{grid-template-columns:1fr 1fr}.gal{grid-template-columns:1fr}nav{display:none}}
 @media (max-width:560px){.grid{grid-template-columns:1fr}.facts{grid-template-columns:1fr}.hero{padding-top:30px}}
@@ -80,7 +86,7 @@ footer{padding:26px 0 40px;display:flex;justify-content:space-between;flex-wrap:
 </head>
 <body>
 <div class="wrap">
-<header class="top"><a class="brand" href="#"><i></i>Partitura</a><nav><a href="#features">Features</a><a href="#gallery">Gallery</a><a href="#build">How it’s built</a><a href="../?demo">Live demo</a></nav></header>
+<header class="top"><a class="brand" href="#"><i></i>Partitura</a><nav><a href="#tour">Tour</a><a href="#features">Features</a><a href="#gallery">Gallery</a><a href="#build">How it’s built</a><a href="../?demo">Live demo</a></nav></header>
 
 <div class="hero">
   <div>
@@ -95,6 +101,13 @@ footer{padding:26px 0 40px;display:flex;justify-content:space-between;flex-wrap:
 </div>
 <div class="shot"><span class="tape"></span><img src="img/board.jpg" alt="A Partitura board: kanban, checklist, progress, deadline and stickies on a dark concrete background" width="1600" height="1000"></div>
 
+<section id="tour">
+  <div class="m rec">Live · runs the real app</div>
+  <h2><small>TOUR</small>See it in action</h2>
+  <p class="sub">This isn’t a video — it’s the actual app running a short scripted tour: linked tasks, the terminal, priority zones, mind maps, timeline and embeds.</p>
+  <div class="live"><iframe src="../?demo&amp;tour" title="Partitura running an automatic tour" loading="lazy"></iframe><a class="btn pri over" href="../?demo">Try it yourself →</a></div>
+</section>
+
 <section id="features">
   <div class="m"><b>■</b> Features</div>
   <h2><small>ZONE A</small>What it does</h2>
@@ -106,6 +119,9 @@ footer{padding:26px 0 40px;display:flex;justify-content:space-between;flex-wrap:
     <div class="tag d"><div class="k">data</div><h3>Your data, your GitHub</h3><p>Boards sync to a private GitHub repository. Version history lets you restore cards and pins; per-board access rights for teammates.</p><i class="bc"></i><b class="n">004</b></div>
     <div class="tag"><div class="k">ai</div><h3>Bring your own AI</h3><p>Analyze a board, generate ideas or break work into tasks with Claude, OpenAI, Gemini, Groq, OpenRouter or a local model.</p><i class="bc"></i><b class="n">005</b></div>
     <div class="tag o"><div class="k">terminal</div><h3>A terminal for the keyboard</h3><p>Every card has a permanent number. Type <code>go 12</code>, <code>done 12</code> or <code>prio 12 must</code> — the kanji on a card tells its status.</p><i class="bc"></i><b class="n">006</b></div>
+    <div class="tag d"><div class="k">plan</div><h3>Timeline and charts</h3><p>A Gantt timeline builds itself from tasks with due dates; bar, donut and radar charts read live board data. Paste a YouTube, Figma or Docs link — it becomes an embed.</p><i class="bc"></i><b class="n">007</b></div>
+    <div class="tag"><div class="k">map</div><h3>Mind maps and flowcharts</h3><p>Tab adds a branch, Enter a sibling. Shapes for decisions, data and steps, connected by arrows with labels and curves.</p><i class="bc"></i><b class="n">008</b></div>
+    <div class="tag o"><div class="k">triage</div><h3>Priority zones</h3><p>Drop cards into Must / Less important / Not needed zones or press 1, 2, 3. Priorities get a hazard stripe; finished checklists get an ACCEPTED stamp.</p><i class="bc"></i><b class="n">009</b></div>
   </div>
 </section>
 
@@ -115,7 +131,10 @@ footer{padding:26px 0 40px;display:flex;justify-content:space-between;flex-wrap:
   <div class="gal">
     <figure><div class="shot"><img src="img/research.jpg" alt="A research board with pins and ropes connecting notes" loading="lazy" width="1600" height="1000"></div><figcaption><b>Research board.</b> Pins and ropes connect facts to a conclusion; pins stay attached when cards move.</figcaption></figure>
     <figure><div class="shot"><img src="img/moodboard.jpg" alt="A moodboard with dot-matrix pictures, a palette and notes" loading="lazy" width="1600" height="1000"></div><figcaption><b>Moodboard.</b> Dot-matrix art, palettes and stencilled zones — the board is a material, not a spreadsheet.</figcaption></figure>
-    <figure class="wide"><div class="shot"><img src="img/terminal.jpg" alt="The built-in terminal listing cards with their numbers and status" loading="lazy" width="1600" height="1000"></div><figcaption><b>Terminal.</b> List cards with their numbers and status, jump to one, close tasks or ask the AI — without leaving the keyboard.</figcaption></figure>
+    <figure><div class="shot"><img src="img/timeline.jpg" alt="A timeline board with a Gantt chart, bar and donut charts and an embedded YouTube video" loading="lazy" width="1600" height="1000"></div><figcaption><b>Timeline.</b> A Gantt chart built from due dates, live charts and an embedded video next to the plan.</figcaption></figure>
+    <figure><div class="shot"><img src="img/ideas.jpg" alt="A mind map and a sign-up flowchart" loading="lazy" width="1600" height="1000"></div><figcaption><b>Ideas map.</b> A mind map and a flowchart with decisions and labelled arrows.</figcaption></figure>
+    <figure><div class="shot"><img src="img/triage.jpg" alt="Priority zones with hazard-striped cards and an ACCEPTED stamp" loading="lazy" width="1600" height="1000"></div><figcaption><b>Triage.</b> Priority zones; a finished checklist gets stamped ACCEPTED.</figcaption></figure>
+    <figure><div class="shot"><img src="img/terminal.jpg" alt="The built-in terminal listing cards with their numbers and status" loading="lazy" width="1600" height="1000"></div><figcaption><b>Terminal.</b> List cards with their numbers and status, jump to one, close tasks or ask the AI — without leaving the keyboard.</figcaption></figure>
   </div>
 </section>
 
@@ -125,7 +144,7 @@ footer{padding:26px 0 40px;display:flex;justify-content:space-between;flex-wrap:
   <div class="stack">
     <div>
       <p class="sub" style="margin-bottom:24px">No framework, no build step and no backend of its own. The whole app is three static files on GitHub Pages; storage, sync and collaboration are browser APIs plus the user’s own GitHub repository.</p>
-      <div class="facts"><div><b>0</b><span>frameworks,<br>no build step</span></div><div><b>~4.3k</b><span>lines of<br>vanilla JS</span></div><div><b>1</b><span>static site,<br>works offline</span></div></div>
+      <div class="facts"><div><b>0</b><span>frameworks,<br>no build step</span></div><div><b>~4.2k</b><span>lines of<br>vanilla JS</span></div><div><b>1</b><span>static site,<br>works offline</span></div></div>
     </div>
     <ul class="tech">
       <li>Rendering <span>DOM + SVG + Canvas, custom pan/zoom</span></li>
