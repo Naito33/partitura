@@ -178,8 +178,7 @@ async function runTour(){const W=ms=>new Promise(r=>setTimeout(r,ms));const R=(a
   if(REC)tourSound=true;
   {const _s=sfx;sfx=function(k){if(!tourSound||!tourSeen||document.hidden)return;if(k==='type')k='key';return _s(k)}}
   parent?.postMessage({tourReady:true},location.origin);
-  if(REC){try{cancelAnimationFrame(skRaf);skRaf=0;skLoop=function(){};setTimeout(()=>skDraw(3.7),50)}catch{}}
-  let recDest=null;
+    let recDest=null;
   const audioSetup=()=>{try{sfxCtx??=new AudioContext();const a=sfxCtx;recDest=a.createMediaStreamDestination();
     const _c=AudioNode.prototype.connect;AudioNode.prototype.connect=function(t,...r){const res=_c.call(this,t,...r);if(t===a.destination&&this.context===a)try{_c.call(this,recDest)}catch{}return res};
     sfxInit();if(a.state==='suspended')a.resume();music=startMusic(a)}catch(e){console.warn('audio',e)}};
@@ -202,7 +201,7 @@ async function runTour(){const W=ms=>new Promise(r=>setTimeout(r,ms));const R=(a
   const chap=t=>{chapEl.classList.remove('on');setTimeout(()=>{chapEl.textContent=t;chapEl.classList.add('on')},180)};
   let callUntil=0;const untell=async()=>{const d=callUntil-performance.now();if(d>0)await W(d);callUntil=0;callEl.classList.remove('on');lead.classList.remove('on')};
   /* callout next to the object: text box + leader line + dot on the object */
-  const tell=async(t,text,o={})=>{await untell();await W(120);let x,y;if(t instanceof Element){const r=t.getBoundingClientRect();x=r.left+r.width*(o.fx??.5);y=r.top+r.height*(o.fy??.12)}else if(t)[x,y]=scr(t[0],t[1]);else{x=innerWidth/2;y=innerHeight/2}
+  const tell=async(t,text,o={})=>{await untell();if(t&&!o.noMove){await to(t);await W(150)}await W(120);let x,y;if(t instanceof Element){const r=t.getBoundingClientRect();x=r.left+r.width*(o.fx??.5);y=r.top+r.height*(o.fy??.12)}else if(t)[x,y]=scr(t[0],t[1]);else{x=innerWidth/2;y=innerHeight/2}
     callEl.querySelector('span').textContent=text;const bw=callEl.offsetWidth,bh=callEl.offsetHeight;const V=innerWidth,H=innerHeight;
     const cands=[[x+(o.dx??70),y-(o.dy??110)-bh],[x-(o.dx??70)-bw,y-(o.dy??110)-bh],[x+(o.dx??70),y+(o.dy??90)],[x-(o.dx??70)-bw,y+(o.dy??90)]];
     const ok=([bx,by])=>bx>18&&by>70&&bx+bw<V-18&&by+bh<H-120;let [bx,by]=cands.find(ok)||cands[0];bx=Math.max(18,Math.min(V-bw-18,bx));by=Math.max(70,Math.min(H-bh-120,by));
@@ -352,12 +351,12 @@ async function runTour(){const W=ms=>new Promise(r=>setTimeout(r,ms));const R=(a
     chap('05 · TEAM');
     {/* a teammate joins: live cursor, typing indicator, her card and comment */
       const mia={x:1500,y:900};const mc=(x,y,ms)=>new Promise(res=>{const x0=mia.x,y0=mia.y,t0=performance.now();const f=n=>{const k=Math.max(0,Math.min(1,(n-t0)/ms)),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;mia.x=x0+(x-x0)*e;mia.y=y0+(y-y0)*e;showCursor('mia','Mia',{b:cur,x:mia.x,y:mia.y});if(k<1)requestAnimationFrame(f);else res()};requestAnimationFrame(f)});
-      showCursor('mia','Mia',{b:cur,x:mia.x,y:mia.y});sfx('ok');await tell([mia.x,mia.y],'Mia joins — teammates edit the same board live',{hold:300});
+      showCursor('mia','Mia',{b:cur,x:mia.x,y:mia.y});sfx('ok');await tell([mia.x,mia.y],'Mia joins — teammates edit the same board live',{hold:300,noMove:true});
       await mc(1260,360,1300);await untell();const ms=addItem({type:'sticky',text:'',c:4,w:210,noFocus:true,noSelect:true},1210,330);sfx('add');
       const tx=card(ms).querySelector('.txt');for(const c of'Latte art class for staff?'){tx.textContent+=c;cmTyping(ms.id,'Mia');if(Math.random()<.5)showCursor('mia','Mia',{b:cur,x:1240+tx.textContent.length*4,y:380});await W(R(55,110))}edit(ms,{text:'Latte art class for staff?'});
-      await tell(card(ms),'You see her cursor and “Mia is typing…”',{hold:900});
-      await mc(st[2].x+150,st[2].y+60,1000);const cm={id:uid(),type:'_cmt',item:st[2].id,text:'Can we fit the machine in 40k?',by:'Mia'};put(board(),cm);stamp(cm);touch(board());paintMeta();sfx('ok');
-      await tell(card(st[2]),'She leaves a comment',{hold:600});
+      await tell(card(ms),'You see her cursor and “Mia is typing…”',{hold:900,noMove:true});
+      await mc(st[2].x+150,st[2].y+60,1000);const cm={id:uid(),type:'_cmt',item:st[2].id,text:'Can we fit the machine in 40k?',by:'Mia'};put(board(),cm);stamp(cm);cm.by='Mia';touch(board());paintMeta();sfx('ok');
+      await tell(card(st[2]),'She leaves a comment',{hold:600,noMove:true});
       await to(card(st[2]));await tap();setSel([st[2].id]);await W(350);
       const cb=ctxBtn(/Обсудить|Discuss/);if(cb){await click(cb);sfx('open');await W(500);const ta=wins.comments?.querySelector('textarea');if(ta){await tell(ta,'Reply right on the card',{fy:.5});await to(ta);await tap();await typeEl(ta,'Yes, if we buy it used',34);await kc('Enter');ta.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));sfx('ok');await idle(900)}
         const x=wins.comments?.querySelector('.win-h .cb');if(x)await click(x)}
