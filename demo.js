@@ -237,7 +237,7 @@ async function runTour(){const W=ms=>new Promise(r=>setTimeout(r,ms));const R=(a
   const chap=t=>{chapEl.classList.remove('on');setTimeout(()=>{chapEl.textContent=t;chapEl.classList.add('on')},180)};
   let callUntil=0;const untell=async()=>{const d=callUntil-performance.now();if(d>0)await W(d);callUntil=0;callEl.classList.remove('on');lead.classList.remove('on')};
   /* callout next to the object: text box + leader line + dot on the object */
-  const tell=async(t,text,o={})=>{await untell();if(t&&!o.noMove)await to(t);let x,y;if(t instanceof Element){const r=t.getBoundingClientRect();x=r.left+r.width*(o.fx??.5);y=r.top+r.height*(o.fy??.12)}else if(t)[x,y]=scr(t[0],t[1]);else{x=innerWidth/2;y=innerHeight/2}
+  const tell=async(t,text,o={})=>{await untell();if(t instanceof Element){t=vis(t);if(!t)return}if(t&&!o.noMove)await to(t);let x,y;if(t instanceof Element){const r=t.getBoundingClientRect();x=r.left+r.width*(o.fx??.5);y=r.top+r.height*(o.fy??.12)}else if(t)[x,y]=scr(t[0],t[1]);else{x=innerWidth/2;y=innerHeight/2}
     callEl.querySelector('span').textContent=text;const bw=callEl.offsetWidth,bh=callEl.offsetHeight;const V=innerWidth,H=innerHeight;
     const cands=[[x+(o.dx??70),y-(o.dy??110)-bh],[x-(o.dx??70)-bw,y-(o.dy??110)-bh],[x+(o.dx??70),y+(o.dy??90)],[x-(o.dx??70)-bw,y+(o.dy??90)]];
     const ok=([bx,by])=>bx>18&&by>70&&bx+bw<V-18&&by+bh<H-120;let [bx,by]=cands.find(ok)||cands[0];bx=Math.max(18,Math.min(V-bw-18,bx));by=Math.max(70,Math.min(H-bh-120,by));
@@ -250,7 +250,9 @@ async function runTour(){const W=ms=>new Promise(r=>setTimeout(r,ms));const R=(a
   const kc=async(...k)=>{keys.innerHTML=k.map(x=>`<kbd>${x}</kbd>`).join('<b>+</b>');keys.classList.add('on');sfx('key');clearTimeout(kc.t);kc.t=setTimeout(()=>keys.classList.remove('on'),1100);await W(260)};
   let cx=innerWidth*.6,cy=innerHeight*.72;const setC=(x,y)=>{cx=x;cy=y;cur_.style.transform=`translate(${x}px,${y}px)`};setC(cx,cy);
   const vr=()=>vp.getBoundingClientRect();const scr=(wx,wy)=>{const r=vr();return[r.left+view.x+wx*view.s,r.top+view.y+wy*view.s]};
-  const pt=t=>{if(t instanceof Element){const r=t.getBoundingClientRect();return[r.left+r.width*R(.42,.58),r.top+r.height*R(.45,.62)]}return scr(t[0],t[1])};
+  /* a hidden target (hover-only button, closed menu) has no box — aim at its nearest visible parent instead of the screen corner */
+  const vis=el=>{let e=el,d=0;while(e&&e!==document.body){const r=e.getBoundingClientRect();if(r.width>2&&r.height>2&&getComputedStyle(e).visibility!=='hidden'){if(e!==el)(window.__miss??=[]).push([(performance.now()/1000).toFixed(1),el.className||el.tagName,(el.textContent||'').slice(0,30)]);return e}e=e.parentElement;d++}(window.__miss??=[]).push([(performance.now()/1000).toFixed(1),'NONE',el?.className||'']);return null};
+  const pt=t=>{if(t instanceof Element){t=vis(t);if(!t)return[cx,cy];const r=t.getBoundingClientRect();return[r.left+r.width*R(.42,.58),r.top+r.height*R(.45,.62)]}return scr(t[0],t[1])};
   const glide=(x,y,ms,follow)=>new Promise(res=>{const x0=cx,y0=cy,dx=x-x0,dy=y-y0,d=Math.hypot(dx,dy)||1;const bend=R(-.2,.2)*d,mx=x0+dx/2-dy/d*bend,my=y0+dy/2+dx/d*bend;
     const os=Math.min(9,d*.025),ox=x+dx/d*os,oy=y+dy/d*os;const t0=performance.now();
     const f=n=>{const k=Math.max(0,Math.min(1,(n-t0)/ms));const e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;const u=1-e;const px=u*u*x0+2*u*e*mx+e*e*ox,py=u*u*y0+2*u*e*my+e*e*oy;setC(px,py);follow?.(px,py);if(k<1)requestAnimationFrame(f);else res()};requestAnimationFrame(f)});
@@ -330,7 +332,7 @@ async function runTour(){const W=ms=>new Promise(r=>setTimeout(r,ms));const R=(a
     await tell(T('#boardTitle')||[640,-120],'Part two: the AI agent and everything else',{fy:.5,hold:500});await idle(700);
     {const aib=dockBtn(/AI|ИИ/);await tell(aib,'An AI agent that works with your board',{fy:0});await click(aib);sfx('open');await W(600);await untell()}
     await tell(wins.ai,'Claude, OpenAI, Gemini, Groq, OpenRouter — or a local model',{fy:.12});await idle(700);
-    await click(tile(/Analy|Анализ/));sfx('aigo');await tell(wins.ai.querySelector('.spin')||wins.ai,'It reads every card, task, comment and image…',{fy:.5});await aiWait();
+    await click(tile(/Analy|Анализ/));sfx('aigo');await W(150);await tell(wins.ai,'It reads every card, task, comment and image…',{fy:.3});await aiWait();
     await tell(wins.ai.querySelector('.ai-out'),'…then gives a summary, risks and next steps',{fy:.06});await idle(1500);
     {const ch=wins.ai.querySelector('.ai-out .chip');let nc=[];if(ch){await tell(ch,'One click puts the plan on the board',{fy:.5});nc=await added(()=>click(ch));sfx('add');await W(500)}
       await untell();await closeW('ai');const it=nc[0];if(it){const el=card(it);await look(it.x-260,it.y-160,(el?.offsetWidth||320)+520,(el?.offsetHeight||300)+320,1100,.95);await tell(el,'A real checklist — tick it like any other',{fy:.2});
@@ -498,7 +500,7 @@ async function runTour(){const W=ms=>new Promise(r=>setTimeout(r,ms));const R=(a
     await cliType('stats');await idle(1300);await untell();
     T('#cli').hidden=true;sfx('close');blur();
     /* ---------- outro ---------- */
-    chap('07 · DONE');{const mm=T('#mmBtn');if(mm){await tell(mm,'Minimap for big boards',{fy:.5});await click(mm)}}
+    chap('07 · DONE');
     await to([innerWidth*.8,innerHeight*.8]);await look(-80,-220,1760,1600,1700,.9);await idle(1800);
     }
     const end=mkEl('tourEnd','<b>Make your own board</b><span>naito33.github.io/partitura</span>');requestAnimationFrame(()=>end.classList.add('on'));await W(3000)}catch(e){console.warn('tour',e);document.title='TOUR-ERROR '+e.message;if(INREC)window.parent.postMessage('tour-error:'+e.message+' @ '+(e.stack||'').split(String.fromCharCode(10))[1],'*')}
