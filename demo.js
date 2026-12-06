@@ -298,38 +298,35 @@ async function runTour(){const W=ms=>new Promise(r=>setTimeout(r,ms));const R=(a
   const typeTitle=async(it,text)=>{const tt=card(it).querySelector('input.ttl');if(!tt)return;await to(tt);await tap();tt.focus();tt.select?.();tt.value='';await typeEl(tt,text);const k=it.type==='frame'?'title':'title';edit(it,{[k]:text})};
   const cliType=async cmd=>{const inp=T('#cli input');for(const ch of cmd){inp.value+=ch;sfx('key');await W(R(38,85))}await W(R(180,320));await kc('Enter');sfx('ok');still(()=>cliRun(inp.value));inp.value='';await W(300)};
   const noOf=it=>board().items[it.id]?.no;
-  /* ===== second tour (?tour2): the AI agent and the extras ===== */
+  /* ===== second tour (?tour2): the AI agent, boards and sub-boards, and more ===== */
   const tour2=async()=>{const B=()=>board();const find=f=>Object.values(B().items).find(i=>!i.del&&i.type&&f(i));const trx=window.demoTr||(s=>s);
     {const _a=addItem;addItem=function(d,...a){if(d?.title)d.title=trx(d.title);return _a.call(this,d,...a)}}
     {const _p=placeGroup;placeGroup=function(t,...a){return _p.call(this,trx(t),...a)}}
     localStorage.ai=JSON.stringify({prov:'anthropic',keys:{anthropic:'demo',openai:'demo'},models:{anthropic:'claude-opus-5-5',openai:'gpt-5'},urls:{}});
     /* scripted agent answers: the video has no API key, so replies are written in advance */
     aiCall=async o=>{const t=o.text||'';await W(2100);
-      if(/Проанализируй/.test(t))return{summary:'Launch is about 40% ready. The landing page copy is due tomorrow and still in progress — it blocks the launch post and the demo video.',
-        next_steps:['Finish the landing page copy today','Lock the pricing table before recording the demo','Record the 30-second demo video','Send beta users a two-question feedback form'],
-        risks:['Landing copy due in 1 day, still in progress','Demo video depends on final pricing','Nobody owns “Collect early feedback”'],
-        ideas:['Launch-day live stream','Founder’s note in the launch post'],questions:['Who signs off the pricing?','What counts as success on day one?']};
-      if(/Предложи 6/.test(t))return{ideas:[{title:'7-day countdown',text:'One feature a day on LinkedIn before launch.'},{title:'Beta wall',text:'Quotes from beta users on the landing page.'},
-        {title:'Launch-day stream',text:'Build a board live and answer questions.'},{title:'Template pack',text:'Five ready boards as a launch gift.'},
-        {title:'Referral perk',text:'Invite a teammate — unlock dark exports.'},{title:'Press kit board',text:'Logos, screenshots and copy on one shareable board.'}]};
-      if(/Разбей/.test(t))return{title:'Launch post',tasks:[{text:'Outline the story',days:0},{text:'Write the first draft',days:1},{text:'Add the demo GIF',days:2},{text:'Review with Mia',days:2},{text:'Schedule the post',days:3}]};
-      if(/Ответь коротко, до 8 строк/.test(t))return'Landing page copy — due tomorrow, still in progress.\nIt blocks the launch post and the demo video.\nSuggestion: pair on it today and ship the pricing with one plan.';
-      return'**Cut or postpone**\n- Pricing table — launch with one plan, add tiers later\n- Collect early feedback — run it the week after launch\n**Keep**\n- Landing copy and the demo video: the launch post depends on both'};
+      if(/Проанализируй/.test(t))return{summary:'Opening is about a third ready. The bar fit-out is due in 2 days and the espresso machine is not ordered yet — both block the first test day.',
+        next_steps:['Order the espresso machine today','Confirm the fit-out date with Leo','Book the latte art class for the new baristas','Run a test day with friends a week before opening'],
+        risks:['Machine delivery can take two weeks','Only one person on the fit-out','No backup roaster'],
+        ideas:['Neighbour preview night','Student hour'],questions:['Who signs off the menu prices?','How many cups a day do we need to break even?']};
+      if(/Предложи 6/.test(t))return{ideas:[{title:'Neighbour preview',text:'Free coffee for the street the night before opening.'},{title:'Punch card',text:'Opening-week card: the 5th cup is on us.'},
+        {title:'Cup art feed',text:'Post one latte art photo a day on Instagram.'},{title:'Student hour',text:'10% off from 3 to 5 pm near the campus.'},
+        {title:'Bean subscription',text:'Roaster’s beans delivered every two weeks.'},{title:'Chalkboard window',text:'A new hand-drawn line on the window every morning.'}]};
+      if(/Разбей/.test(t))return{title:'Neighbour preview',tasks:[{text:'Make the guest list',days:0},{text:'Print invitations',days:1},{text:'Plan a tasting menu',days:2},{text:'Ask Mia to run the bar',days:2},{text:'Post the date on Instagram',days:3}]};
+      if(/Ответь коротко, до 8 строк/.test(t))return'Order the espresso machine — delivery can take two weeks.\nIt blocks the test day and the barista training.\nSuggestion: order today and rent a machine as a backup.';
+      return'**Cut or postpone**\n- Cocoa and filter — open with four espresso drinks\n- A loyalty app — start with a paper punch card\n**Keep**\n- The espresso machine and the fit-out: nothing opens without them'};
     const tile=re=>[...wins.ai.querySelectorAll('.tile')].find(b=>re.test(b.textContent));
     const aiWait=async()=>{await W(200);while(wins.ai?._busy)await W(100);sfx('aidone');await W(250)};
     const closeW=async k=>{const x=wins[k]?.querySelector('.win-h .cb');if(x){await click(x);sfx('close')}else closeWin(k);await W(300)};
     const added=async fn=>{const before=new Set(Object.keys(B().items));await fn();return Object.values(B().items).filter(i=>!before.has(i.id)&&i.type&&i.type[0]!=='_'&&!i.del)};
     const ytCover=()=>{for(const f of document.querySelectorAll('.t-embed iframe')){const m=(f.src||'').match(/youtube\.com\/embed\/([\w-]+)/);if(m){const i=new Image();i.src='https://i.ytimg.com/vi/'+m[1]+'/hqdefault.jpg';i.style.cssText='width:100%;height:100%;object-fit:cover;display:block';f.replaceWith(i)}}};
-    const goBoard=async name=>{await untell();const mb=T('#menuBtn');await click(mb);sfx('open');await W(700);
-      const row=[...T('#blist').querySelectorAll('button,a,div,span')].filter(e=>e.textContent.trim()===name).pop();
-      if(row){await tell(row,o_=name==='Timeline'?'Boards nest: a project and its sub-boards':'Jump to any board',{fy:.5});await W(600);await untell();await click(row)}else{openBoard(Object.values(boards).find(b=>b.title===name).id)}
-      await untell();try{closeDrawer()}catch{}sfx('board');await W(900)};let o_;
+    const kTask=(kb,re)=>card(kb)?.querySelector(`.kt[data-tid="${kb.cols.flatMap(c=>c.tasks).find(t=>re.test(t.text))?.id}"]`);
 
     cur_.style.opacity=0;await W(300);while(T('#boot'))await W(100);await W(200);
     await look(-60,-170,1520,1080,10,.9);await W(300);cur_.style.transition='opacity .4s';cur_.style.opacity=1;
     /* ---------- 01 AI AGENT ---------- */
     chap('01 · AI AGENT');
-    await tell(T('#boardTitle')||[640,-120],'Part two: the AI agent and everything else',{fy:.5,hold:500});await idle(700);
+    await tell([640,-110],'Part two: the same coffee shop, a few weeks later',{hold:500});await idle(700);
     {const aib=dockBtn(/AI|ИИ/);await tell(aib,'An AI agent that works with your board',{fy:0});await click(aib);sfx('open');await W(600);await untell()}
     await tell(wins.ai,'Claude, OpenAI, Gemini, Groq, OpenRouter — or a local model',{fy:.12});await idle(700);
     await click(tile(/Analy|Анализ/));sfx('aigo');await W(150);await tell(wins.ai,'It reads every card, task, comment and image…',{fy:.3});await aiWait();
@@ -341,51 +338,57 @@ async function runTour(){const W=ms=>new Promise(r=>setTimeout(r,ms));const R=(a
     {const kb=find(i=>i.type==='kanban');await to(card(kb).querySelector('.hd')||card(kb));await tap();setSel([kb.id]);sfx('tool');await W(450);
       const ab=ctxBtn(/Ask AI|Спросить ИИ/);await tell(ab,'Select cards — the agent focuses on them',{fy:0});await click(ab);sfx('open');await W(600);await untell();
       await tell(wins.ai.querySelector('.ctx2')||wins.ai,'Context: just the kanban',{fy:.5,hold:300});await click(tile(/Idea|Идеи/));sfx('aigo');
-      const nw=await added(aiWait);await closeW('ai');blur();const fr=nw.find(i=>i.type==='frame')||nw[0];
+      const nw=await added(aiWait);await untell();await closeW('ai');blur();const fr=nw.find(i=>i.type==='frame')||nw[0];
       if(fr){const r=itemBox(fr);await look(r.x-60,r.y-80,r.w+120,r.h+160,1200,.95);await tell(card(fr),'Six ideas land next to it as stickies',{fy:.06});await idle(1300)}}
-    {const st=find(i=>i.type==='sticky'&&/7-day/.test(i.text||''));if(st){await to(card(st));await tap();setSel([st.id]);sfx('tool');await W(400);
+    {const st=find(i=>i.type==='sticky'&&/Neighbour preview/.test(i.text||''));if(st){await untell();await to(card(st));await tap();setSel([st.id]);sfx('tool');await W(400);
       const ab=ctxBtn(/Ask AI|Спросить ИИ/);await click(ab);sfx('open');await W(500);await tell(tile(/tasks|задачи/i),'Break any idea into dated tasks',{fy:.5});await click(tile(/tasks|задачи/i));sfx('aigo');
       const nw=await added(aiWait);await untell();await closeW('ai');blur();const td=nw.find(i=>i.type==='todo');
       if(td){const a=itemBox(st),b2=itemBox(td);const x=Math.min(a.x,b2.x),y=Math.min(a.y,b2.y);await look(x-80,y-80,Math.max(a.x+a.w,b2.x+b2.w)-x+160,Math.max(a.y+a.h,b2.y+b2.h)-y+160,1100,.95);
         await tell(card(td),'Linked to the idea with an arrow, each task with a due date',{fy:.15});await idle(1300)}}}
     {await untell();const aib=dockBtn(/AI|ИИ/);await click(aib);sfx('open');await W(500);const ta=wins.ai.querySelector('textarea');await tell(ta,'Or just ask',{fy:.5});await to(ta);await tap();ta.focus();
-      await typeEl(ta,'What can we cut to launch on time?',38);await kc('Enter');ta.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));sfx('aigo');await untell();await aiWait();
+      await typeEl(ta,'What can we cut to open on time?',38);await kc('Enter');ta.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));sfx('aigo');await untell();await aiWait();
       await tell(wins.ai.querySelector('.ai-out'),'Answers come from this board, not generic advice',{fy:.1});await idle(1800);await untell();await closeW('ai')}
-    {await centreOn(700,300,700);await kc('`');openCli();sfx('open');await W(350);await tell(T('#cli'),'The agent lives in the terminal too',{fy:.1});
-      await cliType('agent');await idle(500);await cliType('agent openai gpt-5');await idle(500);await cliType('agent anthropic claude-opus-5-5');await idle(300);
+    {await look(-60,-170,1520,1080,900,.9);await kc('`');openCli();sfx('open');await W(350);await tell(T('#cli'),'The agent lives in the terminal too',{fy:.1});
+      await cliType('agent openai gpt-5');await idle(500);await cliType('agent anthropic claude-opus-5-5');await idle(300);
       await cliType('ai which task is riskiest?');await W(2400);await idle(1800);await untell();T('#cli').hidden=true;sfx('close');blur()}
-    /* ---------- 02 MAKE ---------- */
-    chap('02 · MAKE');
+    /* ---------- 02 BOARDS ---------- */
+    chap('02 · BOARDS');
+    {const main=B();const st=find(i=>i.type==='sticky'&&/^Fit-out/.test(i.text||''));await look(-60,-170,1520,1080,800,.9);
+      await to(card(st));await tap();setSel([st.id]);sfx('tool');await W(450);
+      const lb=ctxBtn(/Link|Ссылка/);await tell(lb,'Any card can open its own sub-board',{fy:0});await click(lb);sfx('open');await W(500);
+      const nb=menuItem(/nested board|вложенную доску/);await tell(nb,'Create a nested board from it',{fy:.5});await click(nb);sfx('add');await W(500);await untell();blur();
+      const badge=card(st).querySelector('.lnk-b');if(badge){await tell(badge,'The card now carries a link to its board',{fy:.5});await idle(700);await click(badge);sfx('board');await W(1000)}
+      await untell();fitView(true,true);
+      const cr=T('#crumbs .crumb');if(cr){await tell(cr,'Breadcrumbs: you are one level down',{fy:.5});await idle(600)}
+      const s1=await dbl(-120,-40,/Sticky|Стикер/);{const tx=card(s1).querySelector('.txt');await to(tx);await typeEl(tx,'Electrician on Tuesday');edit(s1,{text:'Electrician on Tuesday'});blur()}
+      const s2=await dbl(160,-40,/Sticky|Стикер/);{const tx=card(s2).querySelector('.txt');await to(tx);await typeEl(tx,'12 seats + window bar');edit(s2,{text:'12 seats + window bar'});blur()}
+      await untell();const cr2=T('#crumbs .crumb');if(cr2){await tell(cr2,'One click back up',{fy:.5});await click(cr2);sfx('board');await W(900)}await untell();
+      await look(-60,-170,1520,1080,10,.9);await W(300);
+      const tb=T('#treeBtn');await tell(tb,'The structure of the whole project',{fy:.5});await click(tb);sfx('open');await W(700);await untell();
+      const tw=wins.tree;if(tw){await tell(tw,'Every sub-board with its own progress',{fy:.3});await idle(1500);
+        const row=[...tw.querySelectorAll('.trow .tx')].find(e=>/Staff/.test(e.textContent));if(row){await untell();await click(row);sfx('board');await W(900)}await closeW('tree')}}
+    /* inside a sub-board: timeline, chart, video, linked tasks */
+    ytCover();fitView(true,true);await W(800);ytCover();
+    {const g=find(i=>i.type==='gantt');if(g){await tell(card(g),'The timeline draws itself from task dates and people',{fy:.2});await idle(1500)}
+      const em=find(i=>i.type==='embed');if(em){await tell(card(em),'Paste a YouTube link — the training video plays on the board',{fy:.3});await idle(1500)}
+      const kb=find(i=>i.type==='kanban');const tsk=kTask(kb,/Hire 2 baristas/);const nx=tsk?.querySelector('button[title="Next"],button[title="Дальше"]');
+      if(nx){await tell(tsk,'Both baristas hired — move the task to Done…',{fy:.5});await click(nx);sfx('copy');await W(900);await tell(card(kb),'…the same task on the main board is done too',{fy:.1});await idle(1500)}await untell()}
+    {await kc('`');openCli();sfx('open');await W(350);await tell(T('#cli'),'Walk the tree from the terminal',{fy:.1});await cliType('ls');await idle(1200);await cliType('cd ..');await W(900);await untell();T('#cli').hidden=true;sfx('close');
+      await look(-60,-170,1520,1080,10,.9);await W(300);const kb=find(i=>i.type==='kanban');const t=kTask(kb,/Hire 2 baristas/);if(t){await tell(t,'Back on the main board: already in Done',{fy:.5});await idle(1300)}
+      const pr=find(i=>i.type==='progress');if(pr){await tell(card(pr),'Progress counts it as well',{fy:.3});await idle(1100)}await untell()}
+    /* ---------- 03 MAKE ---------- */
+    chap('03 · MAKE');
     {const pal=find(i=>i.type==='palette');await look(pal.x-520,pal.y-300,1200,760,1100,.95);const pc=()=>card(pal);
       const rb=()=>[...pc().querySelectorAll('.pl-a button')].find(b=>/Refresh|Обновить/.test(b.textContent));
       await tell(pc(),'Palettes: roll new harmonies…',{fy:.1});await click(rb());sfx('ok');await W(800);await click(rb());sfx('ok');await W(700);
       await tell(pc().querySelectorAll('.sw .s')[0],'…lock the colours you like…',{fy:.5});await click(pc().querySelectorAll('.lockb')[0]);await W(350);await click(pc().querySelectorAll('.lockb')[1]);await W(300);
-      await tell(rb(),'…and only the rest change',{fy:.5});await click(rb());sfx('ok');await W(800);await click(rb());sfx('ok');await idle(900);await untell();
+      await tell(rb(),'…and only the rest change',{fy:.5});await click(rb());sfx('ok');await W(800);await click(rb());sfx('ok');await idle(700);await untell();
+      await to(pc().querySelector('.hd')||pc());await tap();setSel([pal.id]);sfx('tool');await W(400);
+      const lk=ctxBtn(/Lock|Закрепить/);if(lk){await tell(lk,'Pin a card in place so nobody moves it by accident',{fy:0});await click(lk);sfx('ok');await idle(900)}await untell();blur();
       const tm=await dbl(pal.x+400,pal.y+20,/Timer|Таймер/);await typeTitle(tm,'Deep work');blur();await W(200);
-      const sb=card(tm).querySelector('.tctl .btn');await tell(sb,'A focus timer the whole team can see',{fy:.5});await click(sb);sfx('ok');await idle(1800)}
-    /* ---------- 03 BOARDS ---------- */
-    chap('03 · BOARDS');
-    await goBoard('Timeline');ytCover();fitView(true,true);await W(900);ytCover();
-    {const g=find(i=>i.type==='gantt');if(g){await tell(card(g),'The task timeline draws itself from kanban dates and people',{fy:.2});await idle(1500)}
-      const dn=find(i=>i.type==='chart'&&i.src==='status');if(dn){await tell(card(dn),'Charts can read live data — here, task status',{fy:.3});await idle(1100)}
-      const em=find(i=>i.type==='embed');if(em){await tell(card(em),'Paste a YouTube, Figma or Spotify link — it plays on the board',{fy:.3});await idle(1500)}
-      await untell()}
-    await goBoard('Ideas map');fitView(true,true);await W(900);
-    {const c=find(i=>i.type==='shape'&&i.text==='Launch story');if(c){await tell(card(c),'Mind maps and flowcharts with shapes and arrows',{fy:.3});await idle(1300)}await untell()}
-    /* ---------- 04 ART ---------- */
-    chap('04 · ART');
-    await goBoard('Moodboard');fitView(true,true);await W(900);
-    {const im=Object.values(B().items).filter(i=>i.type==='image'&&!i.del).sort((a,b)=>b.x-a.x)[0];if(im){await to(card(im));await tap();setSel([im.id]);sfx('tool');await W(450);
-      const db=ctxBtn(/dot art|точечный арт/i);await tell(db,'Turn any picture into dot-matrix art',{fy:0});await click(db);sfx('open');await W(900);await untell();
-      const chipB=re=>[...wins.dot.querySelectorAll('.chip')].find(b=>re.test(b.textContent));
-      await tell(wins.dot.querySelector('.dotprev')||wins.dot,'Palette, style, dot size — live preview',{fy:.4});
-      for(const re of[/^(Ice|Лёд)$/,/Halftone|Полутон/,/^L$/,/Glow|Свечение/]){const c=chipB(re);if(c){c.scrollIntoView({block:'nearest'});await W(120);await click(c);sfx('tick');await W(700)}}
-      const go=[...wins.dot.querySelectorAll('.btn.pri')].pop();if(go){go.scrollIntoView({block:'nearest'});await W(150);await tell(go,'Put it on the board',{fy:.5});await click(go);sfx('add');await W(1200)}
-      await untell();await closeW('dot');blur();fitView(true,true);await W(900);await idle(1200)}}
-    {await kc('`');openCli();sfx('open');await W(350);await tell(T('#cli'),'Recolour the whole interface in one command',{fy:.1});
-      await cliType('color steel');await idle(900);await cliType('color khaki');await idle(900);await cliType('color orange');await idle(500);await untell();T('#cli').hidden=true;sfx('close')}
+      const sb=card(tm).querySelector('.tctl .btn');await tell(sb,'A focus timer the whole team can see',{fy:.5});await click(sb);sfx('ok');await idle(1800);await untell()}
     /* ---------- outro ---------- */
-    chap('05 · DONE');await goBoard('Product launch');fitView(true,true);await idle(1800)};
+    chap('04 · DONE');await to([innerWidth*.8,innerHeight*.8]);await look(-80,-220,1900,1500,1500,.85);await idle(1800)};
   try{if(T2)await tour2();else{
     /* ---------- 00 OPEN THE APP ---------- */
     cur_.style.opacity=0;if(HOLD){sessionStorage.removeItem('booted');bootScreen()}await W(300);while(T('#boot'))await W(100);await W(300);cur_.style.transition='opacity .4s';cur_.style.opacity=1;welcome();soft(T('#welcome'));sfx('dlg');$('#wLang')&&($('#wLang').style.visibility='hidden');await W(400);chap('00 · START');
@@ -556,7 +559,50 @@ function startMusic(a){const out=a.createGain();out.gain.value=0;out.connect(a.d
 
 window.startMusic=startMusic;
 /* --- sample boards --- */
-window.demoSeed=function(){if(TOUR&&!T2){const g=createBoard('Grain — coffee shop','empty');localStorage.cur=g.id;localStorage.demoArtDone='1';return g}const iso=d=>new Date(Date.now()+d*864e5).toISOString().slice(0,10),U=()=>uid();
+/* part two of the tour: the coffee shop from part one, a few weeks later, with sub-boards */
+function coffeeSeed(){const iso=d=>new Date(Date.now()+d*864e5).toISOString().slice(0,10),U=()=>uid();const T=(text,o={})=>({id:U(),text,...o});
+  const todo=U(),prog=U();
+  TEMPLATES.c2Main={make:()=>[
+    {type:'heading',x:0,y:-120,text:'Grain — coffee shop',w:620},
+    {type:'frame',x:-40,y:-40,w:1460,h:930,title:'Opening month',fill:true},
+    {type:'kanban',x:0,y:40,w:700,title:'Opening tasks',cols:[
+      {id:U(),title:'To do',tasks:[T('Order the espresso machine',{due:iso(3),who:'Sam'}),T('Hire 2 baristas',{due:iso(5),who:'Mia'}),T('Print the menu')]},
+      {id:U(),title:'In progress',tasks:[T('Fit-out the bar',{due:iso(2),who:'Leo'}),T('Pick a roaster',{due:iso(4),who:'Mia'})]},
+      {id:U(),title:'Done',tasks:[T('Sign the lease'),T('Logo and colours')]}]},
+    {id:todo,type:'todo',x:740,y:40,w:300,title:'Before opening',c:1,rows:[{id:U(),text:'Order the espresso machine',done:false},{id:U(),text:'Test the menu with friends',done:true},{id:U(),text:'Pick a roaster',done:false},{id:U(),text:'Sign the lease',done:true}]},
+    {id:prog,type:'progress',x:740,y:345,w:300,title:'Ready to open',mode:'all',c:3},
+    {type:'deadline',x:1080,y:40,w:300,title:'Grand opening',date:iso(12),c:6},
+    {type:'note',x:1080,y:315,w:300,html:'<b>Goal</b><ul><li>120 cups a day in the first month</li><li>Regulars known by name by week two</li></ul><b>Rule</b><br>Six drinks, no food — a few things done very well.'},
+    {type:'sticky',x:20,y:540,w:220,text:'Fit-out: bar, seating, lights',c:1},
+    {type:'sticky',x:270,y:540,w:220,text:'Opening party for the neighbours',c:3},
+    {type:'sticky',x:520,y:540,w:220,text:'Loyalty card: every 10th coffee free',c:4},
+    {type:'palette',x:1080,y:575,w:300,title:'Grain palette',colors:['#e2561d','#d9a441','#8c9a86','#6b4f3a','#1b1b1a']},
+    {type:'_conn',from:todo,to:prog,style:'arrow'}]};
+  TEMPLATES.c2Staff={make:()=>[
+    {type:'heading',x:0,y:-110,text:'Staff & training',w:620},
+    {type:'kanban',x:0,y:0,w:640,title:'Training plan',cols:[
+      {id:U(),title:'Planned',tasks:[T('Latte art class',{due:iso(6),who:'Mia'}),T('Grinder calibration',{due:iso(8),who:'Leo'})]},
+      {id:U(),title:'Doing',tasks:[T('Hire 2 baristas',{due:iso(5),who:'Mia'}),T('Barista handbook',{due:iso(4),who:'Sam'})]},
+      {id:U(),title:'Done',tasks:[T('Food safety course',{due:iso(-2),who:'Leo'}),T('Order uniforms',{due:iso(-1),who:'Sam'})]}]},
+    {type:'gantt',x:0,y:380,w:980,title:'Training timeline'},
+    {type:'chart',x:680,y:0,w:300,title:'Tasks',kind:'donut',src:'status'},
+    {type:'embed',x:1020,y:0,w:420,h:280,url:'https://www.youtube.com/watch?v=TTKAaHc3xSc',svc:'YouTube',src:'https://www.youtube.com/embed/TTKAaHc3xSc'},
+    {type:'sticky',x:1020,y:310,w:240,text:'Watch before the latte art class — 12 easy designs',c:4}]};
+  TEMPLATES.c2Menu={make:()=>[
+    {type:'heading',x:0,y:-110,text:'Menu',w:500},
+    {type:'note',x:0,y:0,w:300,html:'<b>Six drinks</b><ul><li>Espresso</li><li>Flat white</li><li>Cappuccino</li><li>Latte</li><li>Filter</li><li>Cocoa</li></ul>'},
+    {type:'chart',x:340,y:0,w:360,title:'Price, €',kind:'bar',src:'manual',data:[{l:'Espresso',v:2.5},{l:'Flat white',v:3.8},{l:'Latte',v:4},{l:'Filter',v:3.2}]},
+    {type:'palette',x:740,y:0,w:320,title:'Cup & paper',colors:['#f2ebe0','#d9a441','#6b4f3a','#2b2420','#e2561d']},
+    {type:'sticky',x:0,y:330,w:220,text:'Oat milk at no extra cost',c:2},{type:'sticky',x:250,y:330,w:220,text:'Seasonal drink every month',c:5}]};
+  TEMPLATES.c2Mkt={make:()=>{const c=U(),k=[U(),U(),U(),U()],t=['Audience','Channels','Message','Risks'],sub=[['Students','Remote workers'],['Instagram','Street flyers'],['Slow coffee, fast Wi-Fi'],['High rent']];const out=[
+    {type:'heading',x:0,y:-110,text:'Marketing',w:520},
+    {id:c,type:'shape',kind:'mind',c:2,x:0,y:190,w:230,h:74,text:'Grain story',fs:20},
+    ...k.map((id,i)=>({id,type:'shape',kind:'mind',c:[1,3,4,5][i],x:340,y:i*110+40,w:170,h:56,text:t[i]})),...k.map(id=>({type:'_conn',from:c,to:id,style:'arrow'}))];
+    sub.forEach((arr,i)=>arr.forEach((s,j)=>{const id=U();out.push({id,type:'shape',kind:'mind',c:[1,3,4,5][i],x:600,y:i*110+20+j*46,w:190,h:40,text:s,fs:14},{type:'_conn',from:k[i],to:id,style:'arrow'})}));return out}};
+  const main=createBoard('Grain — coffee shop','c2Main');
+  for(const[t,k]of[['Staff & training','c2Staff'],['Menu','c2Menu'],['Marketing','c2Mkt']]){const x=createBoard(t,k);x.parent=main.id;x.parentAt=now();touch(x)}
+  localStorage.cur=main.id;localStorage.demoArtDone='1';return main}
+window.demoSeed=function(){if(T2)return coffeeSeed();if(TOUR){const g=createBoard('Grain — coffee shop','empty');localStorage.cur=g.id;localStorage.demoArtDone='1';return g}const iso=d=>new Date(Date.now()+d*864e5).toISOString().slice(0,10),U=()=>uid();
   const T=(text,o={})=>({id:U(),text,...o});
   const k1=U(),todo=U(),note=U(),s1=U(),s2=U(),s3=U(),fr=U(),hd=U(),prog=U(),dl=U(),pal=U(),pa=U(),pb=U(),c1=U(),c2=U();
   TEMPLATES.demoMain={make:()=>[
