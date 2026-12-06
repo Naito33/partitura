@@ -103,10 +103,17 @@ footer{padding:26px 0 40px;display:flex;justify-content:space-between;flex-wrap:
 <div class="shot"><span class="tape"></span><img src="img/board.jpg" alt="A Partitura board: kanban, checklist, progress, deadline and stickies on a dark concrete background" width="1600" height="1000"></div>
 
 <section id="tour">
-  <div class="m"><b>■</b> 80-second walkthrough</div>
+  <div class="m"><b>■</b> 4-minute walkthrough</div>
   <h2><small>TOUR</small>Building a real board</h2>
-  <p class="sub">A plan for opening a small coffee shop, built from an empty board: stickies from the dock and the right-click menu, a section, a checklist, a kanban, a deadline, live progress, arrows, a reference picture, hanging priority tags, linked tasks — and the terminal running the board. With music and the app's own sounds.</p>
+  <p class="sub">A plan for opening a small coffee shop, built from an empty board: stickies from the dock and the right-click menu, a section, a checklist, a kanban, a deadline, live progress, arrows, a reference picture, hanging priority tags, linked tasks, a teammate editing live — and the terminal running the board. With music and the app's own sounds.</p>
   <div class="live"><video src="img/tour.mp4" muted loop playsinline preload="metadata" aria-label="Recording: building a board for a coffee shop opening in Partitura"></video><button class="btn snd" type="button" aria-pressed="false">♪ Sound on</button><a class="btn pri over" href="../?demo">Try it yourself →</a></div>
+</section>
+
+<section id="tour2">
+  <div class="m"><b>■</b> Part two · 3 minutes</div>
+  <h2><small>AGENT</small>The AI agent and the extras</h2>
+  <p class="sub">The AI agent reads the whole board and works on it: a summary with risks and next steps, ideas placed as stickies, an idea broken into dated tasks, questions about the project, and the same agent in the terminal. Bring your own key — Claude, OpenAI, Gemini, Groq, OpenRouter or a local model. Then palettes, a focus timer, nested boards, a self-drawing task timeline, live embeds, mind maps and dot-matrix art. In the video the agent's replies are written in advance, because the recording has no API key.</p>
+  <div class="live"><video src="img/tour2.mp4" muted loop playsinline preload="metadata" aria-label="Recording: the AI agent and extra features in Partitura"></video><button class="btn snd" type="button" aria-pressed="false">♪ Sound on</button><a class="btn pri over" href="../?demo">Try it yourself →</a></div>
 </section>
 
 <section id="features">
@@ -163,10 +170,11 @@ footer{padding:26px 0 40px;display:flex;justify-content:space-between;flex-wrap:
 <footer><span class="m">Partitura · built by <a href="https://github.com/Naito33">Naito33</a></span><span class="m">Concrete system — <b>■</b> sector 07</span></footer>
 </div>
 <script>
-(()=>{const v=document.querySelector('.live video');if(!v)return;
+for(const box of document.querySelectorAll('.live')){const v=box.querySelector('video');if(!v)continue;
   new IntersectionObserver(es=>{if(es[0].isIntersecting){v.play().catch(()=>{})}else v.pause()},{threshold:.4}).observe(v);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)v.pause()});
-  const b=document.querySelector('.live .snd');b.onclick=()=>{v.muted=!v.muted;b.setAttribute('aria-pressed',String(!v.muted));b.textContent=v.muted?'♪ Sound on':'♪ Sound off';if(!v.muted)v.play().catch(()=>{})}})();
+  const b=box.querySelector('.snd');b.onclick=()=>{v.muted=!v.muted;b.setAttribute('aria-pressed',String(!v.muted));b.textContent=v.muted?'♪ Sound on':'♪ Sound off';
+    if(!v.muted){v.play().catch(()=>{});for(const o of document.querySelectorAll('.live video'))if(o!==v&&!o.muted){o.muted=true;const ob=o.parentElement.querySelector('.snd');ob.setAttribute('aria-pressed','false');ob.textContent='♪ Sound on'}}}}
 </script>
 </body>
 </html>

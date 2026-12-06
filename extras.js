@@ -41,7 +41,12 @@ async function paletteFromImage(it){try{const u=it.src||await imgURL(it.img);if(
   const el=elOf(it.id);batch(()=>{const p=addItem({type:'palette',title:it.cap?'Палитра: '+it.cap:'Палитра референса',colors:out.map(c=>'#'+c.map(x=>Math.round(x).toString(16).padStart(2,'0')).join('')),noFocus:true},it.x+(el?.offsetWidth||it.w)+40,it.y);addConn(it.id,p.id,'arrow')})}
   catch{toast('Не получилось прочитать цвета этой картинки (сайт-источник запрещает)')}}
 function spotNear(w=320){const its=live(board());if(!its.length){const c=center();return[c.x-w/2,c.y-120]}
-  const sel=selItems();if(sel.length){const r=bounds(sel);return[r.x+r.w+60,r.y]}const c=center();return[c.x-w/2+(Math.random()*60-30),c.y-140+(Math.random()*60-30)]}
+  const sel=selItems();if(sel.length){const r=bounds(sel);return freeNear(r.x+r.w+60,r.y,w,380)}const c=center();return freeNear(c.x-w/2,c.y-140,w,380)}
+/* ближайшее к точке свободное место: новые карточки не ложатся поверх старых */
+function freeNear(x0,y0,w,h){const bx=live(board()).filter(i=>!['frame','draw','pin','heading'].includes(i.type)).map(itemBox),pad=36;
+  const free=(x,y)=>bx.every(r=>x+w+pad<r.x||r.x+r.w+pad<x||y+h+pad<r.y||r.y+r.h+pad<y);if(free(x0,y0))return[x0,y0];
+  for(let ring=1;ring<=14;ring++){const d=ring*90,n=8+ring*4;let best=null;for(let k=0;k<n;k++){const a=k/n*Math.PI*2,x=x0+Math.cos(a)*d*1.4,y=y0+Math.sin(a)*d;if(free(x,y)){best=[Math.round(x),Math.round(y)];break}}if(best)return best}
+  return freeSpot()}
 function freeSpot(){const its=live(board());if(!its.length){const c=center();return[c.x-400,c.y-200]}const r=bounds(its);return[r.x+r.w+140,r.y]}
 
 /* ================= таймер ================= */
@@ -281,8 +286,9 @@ function linkPop(anchor,its){closePops();const r=anchor.getBoundingClientRect();
 
 /* ================= вдохновение ================= */
 function topicOf(){const s=selItems()[0];return(s&&itemText(s).slice(0,60))||board()?.title||'проект'}
-function placeGroup(title,stickies,{cols=4,w=210,gap=24,frameW,target}={}){return batch(()=>{const[x,y]=target?(()=>{const r=itemBox(target);return[r.x+r.w+120,r.y]})():freeSpot();
+function placeGroup(title,stickies,{cols=4,w=210,gap=24,frameW,target}={}){return batch(()=>{
   const rows=Math.ceil(stickies.length/cols),fw=frameW||cols*(w+gap)+gap,fh=rows*(170+gap)+gap+60;
+  const[x,y]=target?(()=>{const r=itemBox(target);return freeNear(r.x,r.y+r.h+100,fw,fh)})():freeSpot();
   const f=addItem({type:'frame',title,w:fw,h:fh,noFocus:true,noSelect:true},x,y);
   stickies.forEach((s,i)=>addItem({type:'sticky',w,noFocus:true,noSelect:true,...s},x+gap+(i%cols)*(w+gap),y+70+Math.floor(i/cols)*(170+gap)));
   if(target)addConn(target.id,f.id,'arrow');setSel([f.id]);setTimeout(()=>focusArea(f.id),50);return f})}
