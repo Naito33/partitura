@@ -383,7 +383,7 @@ async function runTour(){const W=ms=>new Promise(r=>setTimeout(r,ms));const R=(a
       const mia={x:1500,y:900};const mc=(x,y,ms)=>new Promise(res=>{const x0=mia.x,y0=mia.y,t0=performance.now();const f=n=>{const k=Math.max(0,Math.min(1,(n-t0)/ms)),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;mia.x=x0+(x-x0)*e;mia.y=y0+(y-y0)*e;showCursor('mia','Mia',{b:cur,x:mia.x,y:mia.y});if(k<1)requestAnimationFrame(f);else res()};requestAnimationFrame(f)});
       showCursor('mia','Mia',{b:cur,x:mia.x,y:mia.y});sfx('ok');await tell([mia.x,mia.y],'Mia joins — teammates edit the same board live',{hold:300,noMove:true});
       await mc(1260,360,1300);await untell();const ms=addItem({type:'sticky',text:'',c:4,w:210,noFocus:true,noSelect:true},1210,330);sfx('add');
-      const tx=card(ms).querySelector('.txt');for(const c of'Latte art class for staff?'){tx.textContent+=c;cmTyping(ms.id,'Mia');if(Math.random()<.5)showCursor('mia','Mia',{b:cur,x:1240+tx.textContent.length*4,y:380});await W(R(55,110))}edit(ms,{text:'Latte art class for staff?'});
+      const tx=card(ms).querySelector('.txt');for(const c of'Latte art class for staff?'){tx.textContent+=c;cmTyping(ms.id,'Mia');if(tx.textContent.length%5===0)showCursor('mia','Mia',{b:cur,x:1262+tx.textContent.length*2.2,y:362+(tx.textContent.length%10?3:0)});await W(R(55,110))}edit(ms,{text:'Latte art class for staff?'});
       await tell(card(ms),'You see her cursor and “Mia is typing…”',{hold:900,noMove:true});
       await mc(st[2].x+150,st[2].y+60,1000);const cm={id:uid(),type:'_cmt',item:st[2].id,text:'Can we fit the machine in 40k?',by:'Mia'};put(board(),cm);stamp(cm);cm.by='Mia';touch(board());paintMeta();sfx('ok');
       await tell(card(st[2]),'She leaves a comment',{hold:600,noMove:true});

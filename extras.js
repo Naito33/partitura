@@ -497,12 +497,12 @@ function rtFlush(){RT.qt=0;const out={};for(const[bid,id]of RT.q.values()){const
 function rtLive(items){if(!RT.peers.size)return;rtBroadcast({t:'live',b:cur,items:items.map(i=>({id:i.id,x:i.x,y:i.y,w:i.w,h:i.h,pts:i.type==='draw'?i.pts:undefined}))})}
 function rtData(pid,p,m){
   if(m.t==='hi'){p.name=m.name;updatePeople()}
-  else if(m.t==='board'){const rb=m.board,had=!!boards[rb.id];boards[rb.id]=mergeBoard(boards[rb.id],rb);persist(boards[rb.id]);if(rb.id===cur)renderBoard(true);if(!had&&!$('#drawer').hidden)renderBoardList()}
+  else if(m.t==='board'){const rb=m.board,had=!!boards[rb.id];boards[rb.id]=mergeBoard(boards[rb.id],rb);persist(boards[rb.id]);{const c=mergeCh[rb.id];delete mergeCh[rb.id];if(rb.id===cur&&c&&(c==='all'||c.length))c==='all'?renderBoard(true):refreshItems(c)}if(!had&&!$('#drawer').hidden)renderBoardList()}
   else if(m.t==='items'){const b=boards[m.b];if(!b)return;const ch=[];
     for(const ri of m.items){const li=b.items[ri.id];if(!li||(ri.at||0)>(li.at||0)){if(li){for(const k of Object.keys(li))delete li[k];Object.assign(li,ri)}else b.items[ri.id]=ri;ch.push(ri.id)}}
     if(!ch.length)return;persist(b);if(m.b===cur)refreshItems(ch)}
   else if(m.t==='live'){if(m.b!==cur)return;const b=board();for(const ri of m.items){const li=b.items[ri.id],el=elOf(ri.id);if(!li||!el)continue;
-    Object.assign(li,{x:ri.x,y:ri.y,w:ri.w,h:ri.h});if(ri.pts){li.pts=ri.pts;el.replaceChildren(drawSvg(li))}place(el,li)}drawLinks()}
+    Object.assign(li,{x:ri.x,y:ri.y,w:ri.w,h:ri.h});if(ri.pts){li.pts=ri.pts;el.replaceChildren(drawSvg(li))}place(el,li);if(typeof cmSnap==='function')cmSnap(li)}drawLinks()}
   else if(m.t==='cur')showCursor(pid,p.name,m);
   else if(m.t==='title'){const b=boards[m.b];if(b&&(m.titleAt||0)>(b.titleAt||0)){b.title=m.title;b.titleAt=m.titleAt;persist(b);if(m.b===cur&&document.activeElement!==titleIn)titleIn.value=m.title}}}
 function refreshItems(ids){const b=board();const ae=document.activeElement?.closest?.('.card');let meta_=false;
@@ -1619,7 +1619,7 @@ const cmKey=(bid,id)=>bid+'|'+id;
 function cmSnap(it){const s={};for(const k of Object.keys(it))if(!CM_SKIP.has(k))s[k]=cmJ(it[k]);CM_SNAP.set(it,s)}
 function cmSetBase(bid,it){if(it&&it.id)CM_BASE.set(cmKey(bid,it.id),cmClone(it))}
 /* какие поля изменились — отмечаем время поля */
-{const _st=stamp;stamp=function(it,...a){const prev=CM_SNAP.get(it);if(prev){const t=now();const keys=new Set([...Object.keys(it),...Object.keys(prev)]);
+{const _st=stamp;stamp=function(it,...a){const prev=CM_SNAP.get(it);if(prev){const t=hlc();const keys=new Set([...Object.keys(it),...Object.keys(prev)]);
     for(const k of keys){if(CM_SKIP.has(k))continue;if(cmJ(it[k])!==(prev[k]??'null'))(it.ft??={})[k]=t}}
   const r=_st.call(this,it,...a);cmSnap(it);return r}}
 function cmSnapBoard(){const b=board();if(!b)return;for(const it of Object.values(b.items))if(it&&!CM_SNAP.has(it)){cmSnap(it);if(!CM_BASE.has(cmKey(b.id,it.id)))cmSetBase(b.id,it)}}
@@ -1649,14 +1649,14 @@ function cmMerge(li,ri,bid){if(!li)return cmClone(ri);if(!ri)return li;if(cmJ(li
   for(const k of new Set([...Object.keys(li),...Object.keys(ri)])){if(CM_SKIP.has(k))continue;const lv=li[k],rv=ri[k];
     if(cmJ(lv)===cmJ(rv)){if(lv!==undefined)r[k]=lv;continue}
     const lt=lf[k]??(k in li?la:0),rt=rf[k]??(k in ri?ra:0),mineNewer=lt>=rt;let v;
-    if(base&&cmJ(base[k])===cmJ(lv))v=rv;else if(base&&cmJ(base[k])===cmJ(rv))v=lv;
+    if(base&&cmJ(base[k])===cmJ(rv))v=lv;else if(base&&cmJ(base[k])===cmJ(lv))v=(rf[k]??0)>=(base.ft?.[k]??0)?rv:lv;/* устаревший снимок (например, с GitHub) не откатывает свежую правку */
     else if(k==='rows')v=cmList(base?.rows,lv,rv,mineNewer);
     else if(k==='cols'){v=cmList(base?.cols,lv,rv,mineNewer,'tasks');const s=new Set();for(const c of v)c.tasks=(c.tasks||[]).filter(t=>!s.has(t.id)&&s.add(t.id))}
     else if(typeof lv==='string'&&typeof rv==='string'&&['html','text','title','cap','label'].includes(k))v=cmText(base?.[k],lv,rv,mineNewer);
     else v=mineNewer?lv:rv;if(v!==undefined)r[k]=v}
   r.at=Math.max(la,ra);const ft={...lf};for(const[k,t]of Object.entries(rf))ft[k]=Math.max(ft[k]||0,t);if(Object.keys(ft).length)r.ft=ft;const by=ra>la?ri.by:li.by;if(by)r.by=by;return r}
 /* применить слияние к доске; true — если что-то поменялось */
-function cmMergeInto(items,k,ri,bid){const li=items[k];const m=cmMerge(li,ri,bid);let changed=false;
+function cmMergeInto(items,k,ri,bid){const li=items[k];if(ri){hlcSee(ri.at);for(const t of Object.values(ri.ft||{}))hlcSee(t)}const m=cmMerge(li,ri,bid);let changed=false;
   if(!li){items[k]=m;changed=true}else if(cmJ(li)!==cmJ(m)){for(const x of Object.keys(li))delete li[x];Object.assign(li,m);changed=true}
   cmSetBase(bid,items[k]);if(changed)cmSnap(items[k]);return changed}
 /* после отправки своих правок другу или на GitHub это и есть общая версия */
@@ -1729,9 +1729,9 @@ function tlSync(){if(tlBusy)return;tlBusy=true;try{let all=tlAll();
   if(tlState){const ch=all.filter(x=>{const p=tlState.get(tlKey(x));return p!==undefined&&p!==x.done&&!x.t.nolink&&tlNorm(x.t.text).length>=2});
     if(ch.length){tlIndex(all);const touched=new Map();
       for(const s of ch)for(const y of tlNames.get(tlNorm(s.t.text))||[]){if(y===s||y.t.nolink||y.done===s.done)continue;if(!canEdit(y.b))continue;tlApply(y,s.done);y.done=s.done;touched.set(y.b.id+'|'+y.it.id,y)}
-      for(const y of touched.values()){const b=y.b,it=y.it,t=now();it.at=t;(it.ft??={})[it.type==='todo'?'rows':'cols']=t;touch(b);rtQueue(b.id,it.id);
+      for(const y of touched.values()){const b=y.b,it=y.it,t=hlc();it.at=t;(it.ft??={})[it.type==='todo'?'rows':'cols']=t;touch(b);rtQueue(b.id,it.id);
         if(b.id===cur){const el=elOf(it.id);if(el)el.replaceWith(renderItem(it))}}
-      if(touched.size){const other=[...touched.values()].filter(y=>y.b.id!==cur).length;toast('Связанные задачи обновлены: '+touched.size+(other?` (на других досках: ${other})`:''));sfx('stamp')}
+      if(touched.size){const other=[...touched.values()].filter(y=>y.b.id!==cur).length;toast('Связанные задачи обновлены: '+touched.size+(other?` (на других досках: ${other})`:''));sfx('stamp');paintProgress()}
       all=tlAll()}}
   tlState=new Map(all.map(x=>[tlKey(x),x.done]));tlIndex(all);tlBadges()}finally{tlBusy=false}}
 /* значок цепочки у задач, у которых есть «двойники» */
@@ -1895,6 +1895,13 @@ for(const old of document.querySelectorAll('#cards .ptag'))old.remove();
 {const _o=openBoard;openBoard=function(...a){const r=_o.apply(this,a);ptClean();return r}}
 /* v58: вариант оформления карточки ставится сразу при отрисовке — без мигания */
 {const _ri=renderItem;renderItem=function(it,...a){const el=_ri.call(this,it,...a);try{skTag(el)}catch{}return el}}
+/* ================= v65: плавные курсоры участников ================= */
+/* позиции приходят раз в 50 мс — курсор не прыгает, а плавно догоняет последнюю точку */
+{const _sc=showCursor;showCursor=function(pid,name,m){const was=RT.curs[pid],hidden=!was||was.el.style.opacity==='0';_sc(pid,name,m);const c=RT.curs[pid];if(!c||m.b!==cur)return;
+  c.tx=m.x;c.ty=m.y;if(hidden||c.x==null){c.x=m.x;c.y=m.y}c.el.style.transform=`translate(${c.x}px,${c.y}px)`;
+  if(!c.raf){let last=performance.now();const f=t=>{const dt=Math.min(64,Math.max(1,t-last));last=t;const k=1-Math.pow(.78,dt/16.7);c.x+=(c.tx-c.x)*k;c.y+=(c.ty-c.y)*k;
+      if(Math.abs(c.tx-c.x)+Math.abs(c.ty-c.y)<.4){c.x=c.tx;c.y=c.ty;c.raf=0}else c.raf=requestAnimationFrame(f);c.el.style.transform=`translate(${c.x}px,${c.y}px)`};c.raf=requestAnimationFrame(f)}}}
+
 /* ================= запуск ================= */
 (async()=>{setTheme(localStorage.theme||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'));buildDock();setTool('select');
   for(const b of await idb.all('boards'))boards[b.id]=b;

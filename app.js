@@ -3,6 +3,8 @@
 const $=s=>document.querySelector(s);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const now=()=>Date.now();
+/* гибридные часы: метка правки всегда больше любой уже виденной, даже если часы у участников расходятся */
+let hlcLast=0;const hlc=()=>hlcLast=Math.max(Date.now(),hlcLast+1),hlcSee=t=>{t=+t||0;if(t>hlcLast&&t<Date.now()+6048e5)hlcLast=t};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const NS='http://www.w3.org/2000/svg';
 const h=(tag,props={},...kids)=>{const e=document.createElement(tag);for(const[k,v]of Object.entries(props||{})){if(v==null)continue;if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else if(k in e&&k!=='list'&&k!=='style')e[k]=v;else e.setAttribute(k,v)}for(const c of kids.flat())if(c!=null&&c!==false)e.append(c);return e};
@@ -94,9 +96,9 @@ function persist(b){clearTimeout(saveT[b.id]);saveT[b.id]=setTimeout(()=>{delete
 function flushSaves(){for(const id of Object.keys(saveT)){clearTimeout(saveT[id]);delete saveT[id];if(boards[id])idb.put('boards',id,boards[id])}}
 addEventListener('pagehide',flushSaves);
 function touch(b){b.rev=(b.rev||0)+1;persist(b);scheduleSync()}
-function stamp(it,bid=cur){it.at=now();if(me())it.by=me();rtQueue(bid,it.id)}
+function stamp(it,bid=cur){it.at=hlc();if(me())it.by=me();rtQueue(bid,it.id)}
 function put(b,o){const li=b.items[o.id];if(li&&li!==o){for(const k of Object.keys(li))delete li[k];Object.assign(li,o)}else b.items[o.id]=o;rtQueue(b.id,o.id);return b.items[o.id]}
-const tomb=(b,id)=>put(b,{id,del:true,at:now()});
+const tomb=(b,id)=>put(b,{id,del:true,at:hlc()});
 
 /* ================= тема ================= */
 function setTheme(t){document.documentElement.dataset.theme=t;localStorage.theme=t;$('#themeBtn').innerHTML=ic(t==='dark'?'sun':'moon');
@@ -113,7 +115,7 @@ function batch(fn){if(batchE)return fn();batchE={b:cur,ch:[]};try{return fn()}fi
 function edit(it,fn,o={}){if(o.snap!==false)snap([it.id]);if(typeof fn==='function')fn();else if(fn)Object.assign(it,fn);stamp(it);touch(board());scheduleDraw()}
 function applyHist(from,to){const e=from.pop();if(!e)return toast('Нечего отменять');const b=boards[e.b];if(!b)return;
   to.push({b:e.b,ch:e.ch.map(c=>({id:c.id,prev:b.items[c.id]?JSON.stringify(b.items[c.id]):null}))});
-  for(const c of e.ch){const v=c.prev?JSON.parse(c.prev):{id:c.id,del:true};v.at=now();put(b,v)}
+  for(const c of e.ch){const v=c.prev?JSON.parse(c.prev):{id:c.id,del:true};v.at=hlc();put(b,v)}
   lastSnap={};touch(b);if(b.id!==cur)openBoard(b.id);else{document.activeElement?.blur?.();renderBoard()}}
 const undo=()=>applyHist(undoS,redoS),redo=()=>applyHist(redoS,undoS);
 
@@ -549,7 +551,7 @@ function focusCard(id){const it=board()?.items[id];const el=elOf(id);if(!it||!el
 
 /* ================= добавление и удаление ================= */
 function mk(d,x,y){const t=TYPES[d.type];const it={id:uid(),c:0,...defaults(d.type),...d,w:d.w||t?.w||260,x:Math.round(x),y:Math.round(y),z:++maxZ,cat:now()};
-  if(HAS_H.has(d.type))it.h=d.h||t?.h||300;delete it.noFocus;delete it.noSelect;it.at=now();if(me())it.by=me();return it}
+  if(HAS_H.has(d.type))it.h=d.h||t?.h||300;delete it.noFocus;delete it.noSelect;it.at=hlc();if(me())it.by=me();return it}
 function addItem(d,x,y){const b=board();const w=d.w||TYPES[d.type]?.w||260;
   if(x==null){const c=center();x=c.x-w/2+(Math.random()*40-20);y=c.y-120+(Math.random()*40-20)}
   const it=mk(d,x,y);snap([it.id],true);put(b,it);touch(b);const el=renderItem(it);el.classList.add('enter');el.addEventListener('animationend',()=>el.classList.remove('enter'),{once:true});cardsEl.append(el);
@@ -799,11 +801,13 @@ const ser=b=>({id:b.id,title:b.title,titleAt:b.titleAt||0,deleted:!!b.deleted,de
 const blobToDataURL=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)});
 
 /* ================= слияние и синхронизация с GitHub ================= */
-function mergeBoard(local,remote){if(!local)return{...remote,items:{...remote.items},rev:0};
-  if((remote.titleAt||0)>(local.titleAt||0)){local.title=remote.title;local.titleAt=remote.titleAt}
-  if((remote.delAt||0)>(local.delAt||0)){local.deleted=remote.deleted;local.delAt=remote.delAt}
+const mergeCh={};
+function mergeBoard(local,remote){if(!local){mergeCh[remote.id]='all';return{...remote,items:{...remote.items},rev:0}}const ch=[];let all=false;
+  if((remote.titleAt||0)>(local.titleAt||0)){if(local.title!==remote.title)all=true;local.title=remote.title;local.titleAt=remote.titleAt}
+  if((remote.delAt||0)>(local.delAt||0)){all=true;local.deleted=remote.deleted;local.delAt=remote.delAt}
   if((remote.parentAt||0)>(local.parentAt||0)){if(remote.parent)local.parent=remote.parent;else delete local.parent;local.parentAt=remote.parentAt;if(remote.order!=null)local.order=remote.order;else delete local.order}
-  for(const[k,ri]of Object.entries(remote.items||{})){if(typeof cmMergeInto==='function'){cmMergeInto(local.items,k,ri,local.id);continue}const li=local.items[k];if(!li||(ri.at||0)>(li.at||0)){if(li){for(const x of Object.keys(li))delete li[x];Object.assign(li,ri)}else local.items[k]=ri}}return local}
+  for(const[k,ri]of Object.entries(remote.items||{})){if(typeof cmMergeInto==='function'){if(cmMergeInto(local.items,k,ri,local.id))ch.push(k);continue}const li=local.items[k];if(!li||(ri.at||0)>(li.at||0)){ch.push(k);if(li){for(const x of Object.keys(li))delete li[x];Object.assign(li,ri)}else local.items[k]=ri}}
+  const prev=mergeCh[local.id];mergeCh[local.id]=all||prev==='all'?'all':[...(prev||[]),...ch];return local}
 function sameAs(b,rb){if(b.title!==rb.title||(b.titleAt||0)!==(rb.titleAt||0)||(b.delAt||0)!==(rb.delAt||0))return false;
   const a=Object.keys(b.items),r=rb.items||{};if(a.length!==Object.keys(r).length)return false;return a.every(k=>r[k]&&(r[k].at||0)===(b.items[k].at||0))}
 function gh(path,{raw,headers,...opt}={}){return fetch(`https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${path}`,
@@ -818,13 +822,13 @@ async function sync(){if(!cfg.token){setSync('off');return}if(syncing){again=tru
     const remote={};for(const f of list)if(f.name.endsWith('.json'))remote[f.name.slice(0,-5)]=f.sha;
     let changedCur=false;
     for(const id of new Set([...Object.keys(boards),...Object.keys(remote)]))if(await syncBoard(id,remote[id])&&id===cur)changedCur=true;
-    if(!cur||!boards[cur]||boards[cur].deleted){const n=Object.values(boards).find(b=>!b.deleted);if(n)openBoard(n.id)}else if(changedCur)renderBoard(true);
+    if(!cur||!boards[cur]||boards[cur].deleted){const n=Object.values(boards).find(b=>!b.deleted);if(n)openBoard(n.id)}else if(changedCur){const c=mergeCh[cur];c==='all'?renderBoard(true):refreshItems(c)}for(const k in mergeCh)delete mergeCh[k];
     if(!$('#drawer').hidden)renderBoardList();updatePeople();setSync('ok');rtStart()}
   catch(e){console.error(e);setSync('err',e.message)}
   syncing=false;if(again){again=false;scheduleSync()}}
 async function syncBoard(id,rsha,retry=0){let changed=false,b=boards[id],need;
   if(rsha&&rsha!==meta.sha[id]){const r=await gh(`boards/${id}.json`,{raw:true});if(!r.ok)throw new Error('загрузка доски '+r.status);
-    const rb=await r.json();b=boards[id]=mergeBoard(boards[id],rb);meta.sha[id]=rsha;saveMeta();persist(b);changed=true;
+    const rb=await r.json();b=boards[id]=mergeBoard(boards[id],rb);meta.sha[id]=rsha;saveMeta();persist(b);changed=mergeCh[id]==='all'||!!mergeCh[id]?.length;
     need=!sameAs(b,rb);if(!need)meta.pushed[id]=b.rev||0}
   else need=!!b&&(!rsha||(b.rev||0)!==(meta.pushed[id]||0));
   if(need&&b){await uploadImages(b);const rev=b.rev||0;const body={message:`${b.title||id}${me()?' — '+me():''}`,content:b64(enc(JSON.stringify(ser(b))))};if(rsha)body.sha=rsha;
