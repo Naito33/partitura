@@ -469,12 +469,46 @@ async function rtKey(retry=0){const r=await gh('realtime.json',{raw:true});
   if(r.status!==404||retry>1)throw new Error('realtime key '+r.status);
   const k=b64(crypto.getRandomValues(new Uint8Array(32)));const p=await gh('realtime.json',{method:'PUT',body:JSON.stringify({message:'Ключ для совместной работы',content:b64(enc(JSON.stringify({key:k})))})});
   if(!p.ok&&p.status!==422)throw new Error('realtime key save '+p.status);return rtKey(retry+1)}
+/* Знакомство участников идёт через ваш же репозиторий: ветка live, у каждого открытого приложения свой зашифрованный файл
+   с «привет» и предложениями соединиться. Публичный ntfy.sh больше не принимает сообщения из браузера (403 blocked). */
+const LIVE_BR='live';
+function ghRepo(path,opt={}){return fetch(`https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}${path?'/'+path:''}`,
+  {cache:'no-store',...opt,headers:{Authorization:'Bearer '+cfg.token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(opt.headers||{})}})}
+async function liveBranch(){if(RT.br)return;const r=await ghRepo('git/ref/heads/'+LIVE_BR);if(r.ok){RT.br=true;return}if(r.status!==404)throw new Error('ветка live: '+r.status);
+  const repo=await ghRepo('');if(!repo.ok)throw new Error('репозиторий '+repo.status);const def=(await repo.json()).default_branch||'main';
+  const h=await ghRepo('git/ref/heads/'+encodeURIComponent(def));if(!h.ok)throw new Error('ветка '+def+': '+h.status);const sha=(await h.json()).object.sha;
+  const c=await ghRepo('git/refs',{method:'POST',body:JSON.stringify({ref:'refs/heads/'+LIVE_BR,sha})});if(!c.ok&&c.status!==422)throw new Error('создать ветку live: '+c.status);RT.br=true}
+Object.assign(RT,{out:{},n:0,mySha:null,wt:0,wAt:0,seen:{},fsha:{},etag:null,retry:{},pt:0,lastPoll:0});
+const liveFile=()=>`live/${RT.id}.json`;
+function liveWrite(force){clearTimeout(RT.wt);RT.wt=setTimeout(()=>liveFlush(),force?150:400)}
+async function liveFlush(retry=0){if(!RT.on&&!RT.starting)return;const body={message:'live',branch:LIVE_BR,content:b64(enc(await seal({name:me(),at:Date.now(),out:RT.out})))};if(RT.mySha)body.sha=RT.mySha;
+  let r;try{r=await gh(liveFile(),{method:'PUT',body:JSON.stringify(body)})}catch{return}
+  if(r.ok){RT.mySha=(await r.json()).content.sha;RT.wAt=Date.now();return}
+  if((r.status===409||r.status===422)&&retry<2){const g=await gh(liveFile()+'?ref='+LIVE_BR);RT.mySha=g.ok?(await g.json()).sha:null;return liveFlush(retry+1)}
+  rtNote('не удалось записать приветствие: '+r.status)}
+/* «привет» = обновить свой файл, не чаще раза в 2 минуты; предложения и ответы — сразу */
+const rtPost=async o=>{if(!RT.on)return;if(o.t==='hello'){if(Date.now()-RT.wAt>12e4)liveWrite();return}if(!o.to)return;RT.out[o.to]={t:o.t,sdp:o.sdp,n:++RT.n};liveWrite(true)};
+function liveHandle(pid,s){const fresh=Math.abs(Date.now()-(s.at||0))<15*60e3;
+  if(fresh){const p=RT.peers.get(pid);if(!p&&RT.id<pid&&!((RT.retry[pid]||0)>Date.now())){RT.retry[pid]=Date.now()+30000;rtConnect(pid,s.name)}}
+  const m=s.out?.[RT.id];if(m&&m.n>(RT.seen[pid]||0)){RT.seen[pid]=m.n;
+    if(m.t==='offer')rtAnswer({from:pid,name:s.name,sdp:m.sdp});
+    else if(m.t==='answer'){const p=RT.peers.get(pid);if(p&&p.pc.signalingState==='have-local-offer')p.pc.setRemoteDescription({type:'answer',sdp:m.sdp}).catch(()=>{})}}}
+async function livePoll(){if(!RT.on||RT.polling)return;RT.polling=true;RT.lastPoll=Date.now();try{
+    const r=await gh('live?ref='+LIVE_BR,{headers:RT.etag?{'If-None-Match':RT.etag}:{}});if(!r.ok)return;RT.etag=r.headers.get('ETag');
+    let gone=0;for(const f of await r.json()){if(!f.name?.endsWith('.json'))continue;const pid=f.name.slice(0,-5);if(pid===RT.id||RT.fsha[pid]===f.sha)continue;
+      const g=await gh(`live/${f.name}?ref=${LIVE_BR}`,{raw:true});if(!g.ok)continue;let s;try{s=await unseal(await g.text())}catch{RT.fsha[pid]=f.sha;continue}RT.fsha[pid]=f.sha;
+      /* файл закрытой день назад вкладки — убираем, по одному за раз */
+      if(Date.now()-(s.at||0)>864e5&&!gone){gone=1;gh(`live/${f.name}`,{method:'DELETE',body:JSON.stringify({message:'live: cleanup',sha:f.sha,branch:LIVE_BR})}).catch(()=>{});continue}
+      liveHandle(pid,s)}}catch(e){console.warn('live poll',e)}finally{RT.polling=false}}
+/* опрос: каждые 3 с, пока кто-то подключается; раз в 15 с, когда все на связи */
+function liveTick(){if(!RT.on)return;if(document.visibilityState!=='visible'&&!RT.peers.size&&Date.now()-RT.lastPoll<15000)return;
+  const pending=[...RT.peers.values()].some(p=>p.pending);if(!pending&&openPeers().length&&Date.now()-RT.lastPoll<15000)return;livePoll();
+  if(Date.now()-RT.wAt>12e4&&document.visibilityState==='visible')liveWrite()}
 async function rtStart(){if(RT.on||RT.starting||!cfg.token||!liveOn()||!window.RTCPeerConnection)return;RT.starting=true;
-  try{RT.key=await rtKey();RT.topic='brd'+hex(await crypto.subtle.digest('SHA-256',await crypto.subtle.exportKey('raw',RT.key))).slice(0,32);
-    RT.es=new EventSource(`https://ntfy.sh/${RT.topic}/sse`);RT.es.onmessage=ev=>rtSignal(ev.data);RT.es.onopen=()=>rtHello();RT.on=true}
-  catch(e){console.warn('realtime off:',e)}RT.starting=false}
-function rtStop(){RT.es?.close();RT.es=null;RT.on=false;for(const id of[...RT.peers.keys()])rtDrop(id)}
-const rtPost=async o=>{try{await fetch(`https://ntfy.sh/${RT.topic}`,{method:'POST',body:await seal({...o,from:RT.id})})}catch{}};
+  try{RT.key=await rtKey();await liveBranch();RT.on=true;await liveFlush();clearInterval(RT.pt);RT.pt=setInterval(liveTick,3000);livePoll();rtNote('знакомство через ветку live в репозитории')}
+  catch(e){console.warn('realtime off:',e);rtNote('живая работа недоступна: '+e.message)}RT.starting=false}
+function rtStop(){clearInterval(RT.pt);RT.on=false;for(const id of[...RT.peers.keys()])rtDrop(id);RT.fsha={};RT.etag=null;RT.seen={}}
+addEventListener('pagehide',()=>{if(!RT.on||!RT.mySha||!cfg.token)return;try{gh(liveFile(),{method:'DELETE',keepalive:true,body:JSON.stringify({message:'live: bye',sha:RT.mySha,branch:LIVE_BR})})}catch{}});
 const openPeers=()=>[...RT.peers.values()].filter(p=>p.dc?.readyState==='open');
 function rtHello(reply){if(RT.on&&document.visibilityState==='visible')rtPost({t:'hello',name:me(),reply})}
 async function rtSignal(data){let m;try{m=JSON.parse(data)}catch{return}if(m.event!=='message')return;let txt=m.message;

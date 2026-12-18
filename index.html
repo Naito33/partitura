@@ -1396,7 +1396,7 @@ html:not(.ready) body>*:not(#boot){visibility:hidden;animation:rdyShow 0s 5s for
   <label>Репозиторий</label><input id="sRepo" autocomplete="off" autocapitalize="off" placeholder="boards-data">
   <label>Токен</label><input id="sToken" type="password" autocomplete="off">
   <label class="cbx"><input type="checkbox" id="sLive"> Живая совместная работа — правки и курсоры видны мгновенно (P2P)</label>
-  <p>Устройства соединяются напрямую. Для знакомства они обмениваются зашифрованными сообщениями через публичный сервис ntfy.sh; ключ шифрования хранится в вашем репозитории.</p>
+  <p>Устройства соединяются напрямую. Для знакомства они оставляют зашифрованные записки в ветке live вашего репозитория — сторонние сервисы не нужны; ключ шифрования хранится там же.</p>
   <h4>ИИ-помощник</h4>
   <label>Сервис</label><select id="sAiProv"><option value="anthropic">Claude (Anthropic)</option><option value="openai">OpenAI (GPT)</option><option value="gemini">Google Gemini</option><option value="groq">Groq</option><option value="openrouter">OpenRouter — сотни моделей</option><option value="local">Локальная модель (Ollama, LM Studio)</option></select>
   <p id="sAiHint"></p>
@@ -1430,8 +1430,8 @@ html:not(.ready) body>*:not(#boot){visibility:hidden;animation:rdyShow 0s 5s for
 <input type="file" id="importPick" accept=".json,.tldr,application/json" hidden>
 <div id="toast" class="glass"></div>
 <div id="tip"></div>
-<script src="demo.js?v=68"></script>
-<script src="app.js?v=68"></script>
-<script src="extras.js?v=68"></script>
+<script src="demo.js?v=69"></script>
+<script src="app.js?v=69"></script>
+<script src="extras.js?v=69"></script>
 </body>
 </html>
