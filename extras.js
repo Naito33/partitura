@@ -488,7 +488,7 @@ async function liveFlush(retry=0){if(!RT.on&&!RT.starting)return;const body={mes
   rtNote('не удалось записать приветствие: '+r.status)}
 /* «привет» = обновить свой файл, не чаще раза в 2 минуты; предложения и ответы — сразу */
 const rtPost=async o=>{if(!RT.on)return;if(o.t==='hello'){if(Date.now()-RT.wAt>12e4)liveWrite();return}if(!o.to)return;RT.out[o.to]={t:o.t,sdp:o.sdp,n:++RT.n};liveWrite(true)};
-function liveHandle(pid,s){const fresh=Math.abs(Date.now()-(s.at||0))<15*60e3;
+function liveHandle(pid,s){const fresh=Math.abs(Date.now()-(s.at||0))<5*60e3;
   if(fresh){const p=RT.peers.get(pid);if(!p&&RT.id<pid&&!((RT.retry[pid]||0)>Date.now())){RT.retry[pid]=Date.now()+30000;rtConnect(pid,s.name)}}
   const m=s.out?.[RT.id];if(m&&m.n>(RT.seen[pid]||0)){RT.seen[pid]=m.n;
     if(m.t==='offer')rtAnswer({from:pid,name:s.name,sdp:m.sdp});
@@ -501,9 +501,9 @@ async function livePoll(){if(!RT.on||RT.polling)return;RT.polling=true;RT.lastPo
       if(Date.now()-(s.at||0)>864e5&&!gone){gone=1;gh(`live/${f.name}`,{method:'DELETE',body:JSON.stringify({message:'live: cleanup',sha:f.sha,branch:LIVE_BR})}).catch(()=>{});continue}
       liveHandle(pid,s)}}catch(e){console.warn('live poll',e)}finally{RT.polling=false}}
 /* опрос: каждые 3 с, пока кто-то подключается; раз в 15 с, когда все на связи */
-function liveTick(){if(!RT.on)return;if(document.visibilityState!=='visible'&&!RT.peers.size&&Date.now()-RT.lastPoll<15000)return;
+function liveTick(){if(!RT.on)return;if(Date.now()-RT.wAt>12e4)liveWrite();if(document.visibilityState!=='visible'&&!RT.peers.size&&Date.now()-RT.lastPoll<15000)return;
   const pending=[...RT.peers.values()].some(p=>p.pending);if(!pending&&openPeers().length&&Date.now()-RT.lastPoll<15000)return;livePoll();
-  if(Date.now()-RT.wAt>12e4&&document.visibilityState==='visible')liveWrite()}
+  if(Date.now()-RT.wAt>12e4)liveWrite()}
 async function rtStart(){if(RT.on||RT.starting||!cfg.token||!liveOn()||!window.RTCPeerConnection)return;RT.starting=true;
   try{RT.key=await rtKey();await liveBranch();RT.on=true;await liveFlush();clearInterval(RT.pt);RT.pt=setInterval(liveTick,3000);livePoll();rtNote('знакомство через ветку live в репозитории')}
   catch(e){console.warn('realtime off:',e);rtNote('живая работа недоступна: '+e.message)}RT.starting=false}
@@ -1642,11 +1642,11 @@ function fillVideo(it,el,bd){const wrap=h('div',{className:'vw'});const v=h('vid
 {const _ss2=setSync;setSync=function(st,...a){const r=_ss2.call(this,st,...a);if(st==='err'&&cfg.token&&liveOn())setTimeout(rtStart,500);return r}}
 setTimeout(()=>{if(cfg.token&&liveOn())rtStart()},2500);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&cfg.token&&liveOn()){if(!RT.on)rtStart();else rtHello()}});
-CMDS.live='live — состояние совместной работы и переподключение';
-{const _run=cliRun;cliRun=function(line){if(line.trim().toLowerCase()!=='live')return _run(line);cliPrint(cliPs()+' live','m');
+CMDS.live='live — состояние совместной работы · live restart — переподключиться';
+{const _run=cliRun;cliRun=function(line){const L=line.trim().toLowerCase();if(L!=='live'&&L!=='live restart')return _run(line);cliPrint(cliPs()+' '+L,'m');
   if(!cfg.token){cliPrint('синхронизация не настроена','e');return}if(!liveOn()){cliPrint('живая работа выключена в настройках','e');return}
-  const ps=[...RT.peers.values()];cliPrint('канал: '+(RT.on?'подключён':'нет'),RT.on?'a':'e');cliPrint('участники: '+(ps.length?ps.map(p=>(p.name||'гость')+(p.dc?.readyState==='open'?' ✓':' …')).join(', '):'никого'),ps.length?'a':'m');
-  cliPrint('переподключаюсь…','m');rtStop();setTimeout(rtStart,300)}}
+  const ps=[...RT.peers.values()];cliPrint('канал: '+(RT.on?'подключён':'нет'),RT.on?'a':'e');cliPrint('участники: '+(ps.length?ps.map(p=>(p.name||'гость')+(p.dc?.readyState==='open'?' ✓ на связи':' … подключается')).join(', '):'пока никого — подождите 5–10 секунд'),ps.length?'a':'m');
+  if(L==='live restart'){cliPrint('переподключаюсь…','m');rtStop();setTimeout(rtStart,300)}else if(!ps.some(p=>p.dc?.readyState==='open'))cliPrint('не соединяется дольше минуты? live restart','m')}}
 
 /* ================= v43: слияние одновременных правок ================= */
 /* Раньше карточка целиком бралась у того, кто сохранил позже, и правки второго пропадали.
@@ -1751,7 +1751,7 @@ setInterval(()=>{if(!cfg.token||!liveOn()||document.visibilityState!=='visible')
   if(!openPeers().length)rtHello()},15000);
 /* фоновая вкладка тоже отвечает на «привет», чтобы второй мог подключиться */
 {const _h=rtHello;rtHello=function(reply){if(!RT.on)return;if(document.visibilityState!=='visible'&&!reply)return;rtPost({t:'hello',name:me(),reply})}}
-{const _run=cliRun;cliRun=function(line){if(line.trim().toLowerCase()!=='live')return _run(line);const r=_run(line);if(RT.log.length){cliPrint('журнал:','m');for(const l of RT.log)cliPrint('  '+l)}return r}}
+{const _run=cliRun;cliRun=function(line){if(!/^live( restart)?$/.test(line.trim().toLowerCase()))return _run(line);const r=_run(line);if(RT.log.length){cliPrint('журнал:','m');for(const l of RT.log)cliPrint('  '+l)}return r}}
 
 /* ================= v48: связанные задачи — одно название, одно «выполнено» ================= */
 /* Задачи чек-листов и канбанов с одинаковым названием на всех досках выполняются вместе.
