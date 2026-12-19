@@ -1672,7 +1672,11 @@ function cmText(base,mine,theirs,mineNewer){if(mine===theirs)return mine;if(base
   /* строки добавлены в разных местах: общее начало и конец, середины склеиваем */
   let p=0;while(p<B.length&&M[p]===B[p]&&T[p]===B[p])p++;let s=0;while(s<B.length-p&&M[M.length-1-s]===B[B.length-1-s]&&T[T.length-1-s]===B[B.length-1-s])s++;
   const bm=B.slice(p,B.length-s).join(''),mm=M.slice(p,M.length-s).join(''),tm=T.slice(p,T.length-s).join('');
-  const mid=mm===bm?tm:tm===bm?mm:(mineNewer?mm+tm:tm+mm);return M.slice(0,p).join('')+mid+M.slice(M.length-s).join('')}
+  /* склеиваем только две независимые вставки; если правили одно и то же или одна версия — старая копия другой, берём одну, иначе текст дублируется */
+  const txt=a=>a.filter(x=>x&&!CM_SPLIT.test(x)).map(x=>x.replace(/<[^>]*>/g,'').trim()).filter(Boolean);
+  const Mt=txt(M.slice(p,M.length-s)),Tt=txt(T.slice(p,T.length-s));
+  const overlap=Mt.some(a=>Tt.some(b=>a.startsWith(b)||b.startsWith(a)));
+  const mid=mm===bm?tm:tm===bm?mm:mm.includes(tm)?mm:tm.includes(mm)?tm:(bm||overlap)?(mineNewer?mm:tm):(mineNewer?mm+tm:tm+mm);return M.slice(0,p).join('')+mid+M.slice(M.length-s).join('')}
 /* списки с id: строки чек-листа, задачи, колонки */
 function cmList(base,mine,theirs,mineNewer,sub){mine=mine||[];theirs=theirs||[];const bm=new Map((base||[]).map(x=>[x.id,x])),mm=new Map(mine.map(x=>[x.id,x])),tm=new Map(theirs.map(x=>[x.id,x]));
   const out=[],seen=new Set();const one=(m,t)=>{const bb=bm.get(m.id);if(cmJ(m)===cmJ(t))return m;const r={};for(const k of new Set([...Object.keys(m),...Object.keys(t)])){
